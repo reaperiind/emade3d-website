@@ -125,6 +125,22 @@ npm run build && npm run start
 Vercel : importer le dépôt — aucun réglage requis (le middleware de langue est
 inclus). Puis configurer `NEXT_PUBLIC_SITE_URL` et les URL du Portail.
 
+### Notifications Telegram
+
+Les nouvelles commandes (formulaire principal et demandes produit) peuvent
+aussi être notifiées sur Telegram. Créez un bot avec `@BotFather`, récupérez son
+token et l'ID du chat/groupe de destination, puis ajoutez ces variables
+d'environnement (Netlify : **Site settings → Environment variables**) :
+
+- `TELEGRAM_BOT_TOKEN` — token du bot
+- `TELEGRAM_CHAT_ID` — ID du chat ou du groupe
+- `TELEGRAM_THREAD_ID` — optionnel, ID du topic dans un groupe
+- `APP_URL` — URL de base du portail (défaut : `https://portal.emade3d.store`)
+
+L'envoi est « best-effort » : si Telegram est indisponible, la commande est
+quand même enregistrée. Les mêmes variables `APP_URL` / `EMAIL_*` servent aux
+notifications par e-mail.
+
 ## Zone « contact » / formulaire
 
 Le formulaire de contact fonctionne **sans backend** : il prépare un e-mail

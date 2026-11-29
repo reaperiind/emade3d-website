@@ -9,6 +9,7 @@ import { isAuthorized } from "@/lib/admin-auth";
 import { getSettings } from "@/lib/settings-store";
 import { sanitizeOrderFile } from "@/lib/order-files-store";
 import { notifyNewOrder } from "@/lib/order-email";
+import { notifyOrderTelegram } from "@/lib/telegram-notify";
 import type { DeliveryInfo } from "@/lib/order-flows";
 
 export const runtime = "nodejs";
@@ -156,8 +157,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "storage_failed" }, { status: 500 });
   }
 
-  // Notify the owner by email — best-effort and non-blocking.
+  // Notify the owner by email and Telegram — best-effort and non-blocking.
   void notifyNewOrder(order).catch(() => undefined);
+  void notifyOrderTelegram(order).catch(() => undefined);
 
   return NextResponse.json({ ok: true, code }, { status: 201 });
 }

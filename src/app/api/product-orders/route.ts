@@ -9,6 +9,7 @@ import {
 } from "@/lib/product-orders-store";
 import { getProducts } from "@/lib/products-store";
 import { notifyProductOrder } from "@/lib/product-email";
+import { notifyProductOrderTelegram } from "@/lib/telegram-notify";
 import { isAuthorized } from "@/lib/admin-auth";
 import { getSettings } from "@/lib/settings-store";
 import type { DeliveryInfo } from "@/lib/order-flows";
@@ -143,8 +144,9 @@ export async function POST(request: Request) {
 
   const products = await getProducts().catch(() => []);
   const product = products.find((p) => p.slug === order.productSlug);
-  // Best-effort email, non-blocking.
+  // Best-effort email and Telegram, non-blocking.
   void notifyProductOrder(order, product).catch(() => undefined);
+  void notifyProductOrderTelegram(order, product).catch(() => undefined);
 
   return NextResponse.json({ ok: true, id: order.id }, { status: 201 });
 }

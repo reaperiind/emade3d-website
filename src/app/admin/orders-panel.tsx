@@ -13,7 +13,6 @@ import {
   CloseIcon,
   CopyIcon,
   CheckIcon,
-  PlusIcon,
   PencilIcon,
 } from "@/components/ui/icons";
 import { DateTimePicker } from "@/components/ui/DateTimePicker";
@@ -1054,110 +1053,89 @@ function OrderDetailsDrawer({
                 Historique
               </p>
               <ul className="mt-2 space-y-2">
-                {order.history.map((entry, index) => {
-                  const statusNotes = progressNotesDraft.filter((n) => n.status === entry.status);
-                  return (
-                    <li
-                      key={`${entry.status}-${index}`}
-                      className="flex flex-col gap-2 rounded-lg border border-dzb-creamline bg-dzb-cream/30 px-3 py-2.5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-medium text-dzb-navy">
-                          {STATUS_LABELS[entry.status] ?? entry.status}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="datetime-local"
-                            value={toLocalInput(entry.at)}
-                            onChange={(e) => onHistoryAt(order.code, index, e.target.value)}
-                            className={cn(inputClass, "w-auto py-1.5 text-xs")}
-                          />
-                          {index < order.history.length - 1 && (
-                            <button
-                              type="button"
-                              aria-label={`Supprimer l'étape ${STATUS_LABELS[entry.status] ?? entry.status}`}
-                              onClick={() => onHistoryRemove(order.code, index)}
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-dzb-creamline text-dzb-faint transition hover:border-red-300 hover:bg-red-50 hover:text-red-500"
-                            >
-                              <TrashIcon className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </div>
+                {order.history.map((entry, index) => (
+                  <li
+                    key={`${entry.status}-${index}`}
+                    className="flex flex-col gap-2 rounded-lg border border-dzb-creamline bg-dzb-cream/30 px-3 py-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-dzb-navy">
+                        {STATUS_LABELS[entry.status] ?? entry.status}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="datetime-local"
+                          value={toLocalInput(entry.at)}
+                          onChange={(e) => onHistoryAt(order.code, index, e.target.value)}
+                          className={cn(inputClass, "w-auto py-1.5 text-xs")}
+                        />
+                        {index < order.history.length - 1 && (
+                          <button
+                            type="button"
+                            aria-label={`Supprimer l'étape ${STATUS_LABELS[entry.status] ?? entry.status}`}
+                            onClick={() => onHistoryRemove(order.code, index)}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-dzb-creamline text-dzb-faint transition hover:border-red-300 hover:bg-red-50 hover:text-red-500"
+                          >
+                            <TrashIcon className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
-                      {/* Progress notes for this status */}
-                      {(() => {
-                        const statusNotes = progressNotesDraft.filter((n) => n.status === entry.status);
-                        return (
-                          <div className="space-y-2 pt-1">
-                            {statusNotes.map((note) => (
-                              <div key={note.id} className="flex flex-col gap-2">
-                                <div className="flex gap-2">
-                                  <textarea
-                                    value={note.text}
-                                    onChange={(e) =>
-                                      setProgressNotesDraft(
-                                        progressNotesDraft.map((n) =>
-                                          n.id === note.id ? { ...n, text: e.target.value } : n
-                                        )
+                    </div>
+
+                    {/* Existing status notes, editable and saved with the order */}
+                    {progressNotesDraft.filter((n) => n.status === entry.status).length > 0 && (
+                      <div className="space-y-2 pt-1">
+                        {progressNotesDraft
+                          .filter((n) => n.status === entry.status)
+                          .map((note) => (
+                            <div key={note.id} className="flex flex-col gap-2">
+                              <div className="flex gap-2">
+                                <textarea
+                                  value={note.text}
+                                  onChange={(e) =>
+                                    setProgressNotesDraft(
+                                      progressNotesDraft.map((n) =>
+                                        n.id === note.id ? { ...n, text: e.target.value } : n
                                       )
-                                    }
-                                    placeholder="Ajouter une note pour cette étape (visible par le client)..."
-                                    rows={2}
-                                    className={cn(inputClass, "flex-1 text-sm min-h-[50px] resize-y")}
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setProgressNotesDraft(
-                                        progressNotesDraft.filter((n) => n.id !== note.id)
-                                      )
-                                    }
-                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-dzb-creamline text-dzb-faint transition hover:border-red-300 hover:bg-red-50 hover:text-red-500"
-                                    title="Supprimer cette note"
-                                  >
-                                    <TrashIcon className="h-3.5 w-3.5" />
-                                  </button>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <label className="text-xs text-dzb-muted">Date/Heure :</label>
-                                  <DateTimePicker
-                                    value={note.at}
-                                    onChange={(newAt) =>
-                                      setProgressNotesDraft(
-                                        progressNotesDraft.map((n) =>
-                                          n.id === note.id ? { ...n, at: newAt } : n
-                                        )
-                                      )
-                                    }
-                                    className="w-auto min-w-[200px]"
-                                  />
-                                </div>
+                                    )
+                                  }
+                                  placeholder="Note visible par le client..."
+                                  rows={2}
+                                  className={cn(inputClass, "min-h-[50px] flex-1 resize-y text-sm")}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setProgressNotesDraft(
+                                      progressNotesDraft.filter((n) => n.id !== note.id)
+                                    )
+                                  }
+                                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-dzb-creamline text-dzb-faint transition hover:border-red-300 hover:bg-red-50 hover:text-red-500"
+                                  title="Supprimer cette note"
+                                >
+                                  <TrashIcon className="h-3.5 w-3.5" />
+                                </button>
                               </div>
-                            ))}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setProgressNotesDraft([
-                                  ...progressNotesDraft,
-                                  {
-                                    id: crypto.randomUUID(),
-                                    status: entry.status,
-                                    text: "",
-                                    at: new Date().toISOString(),
-                                  },
-                                ])
-                              }
-                              className="flex items-center gap-1.5 text-sm text-dzb-amberink hover:text-dzb-amber font-medium"
-                            >
-                              <PlusIcon className="h-4 w-4" />
-                              Ajouter une note
-                            </button>
-                          </div>
-                        );
-                      })()}
-                    </li>
-);
-                })}
+                              <div className="flex items-center gap-2">
+                                <label className="text-xs text-dzb-muted">Date/Heure :</label>
+                                <DateTimePicker
+                                  value={note.at}
+                                  onChange={(newAt) =>
+                                    setProgressNotesDraft(
+                                      progressNotesDraft.map((n) =>
+                                        n.id === note.id ? { ...n, at: newAt } : n
+                                      )
+                                    )
+                                  }
+                                  className="w-auto min-w-[200px]"
+                                />
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    )}
+                  </li>
+                ))}
               </ul>
             </div>
 
