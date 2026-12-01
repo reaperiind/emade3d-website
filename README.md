@@ -144,6 +144,28 @@ L'envoi est « best-effort » : si Telegram est indisponible, la commande est
 quand même enregistrée. Les mêmes variables `APP_URL` / `EMAIL_*` servent aux
 notifications par e-mail.
 
+#### Bot interactif
+
+Après le déploiement, ouvrez **Admin → Tableau de bord** et cliquez sur
+**Configurer le bot**. Cela enregistre le webhook
+`APP_URL/api/telegram/webhook`, son secret token et le menu de commandes.
+Le bouton est sans danger à reutiliser après chaque nouveau déploiement.
+
+Commandes disponibles dans le chat autorisé (`TELEGRAM_CHAT_ID`) :
+
+- `/start`, `/help` — aide
+- `/orders` — 5 dernières commandes
+- `/today` — commandes reçues aujourd'hui
+- `/order EMD-XXXXXX` — détails d'une commande
+- `/note EMD-XXXXXX texte` — ajoute une note visible par le client
+- `/stats` — statistiques rapides
+
+Les notifications de nouvelle commande et de changement de statut contiennent
+des boutons pour passer aux 3 étapes suivantes du workflow, ou ouvrir le
+détails de la commande. Le webhook vérifie l'en-tête
+`X-Telegram-Bot-Api-Secret-Token` et refuse tout chat autre que
+`TELEGRAM_CHAT_ID`.
+
 ## Zone « contact » / formulaire
 
 Le formulaire de contact fonctionne **sans backend** : il prépare un e-mail

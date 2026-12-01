@@ -6,6 +6,7 @@ import {
   type OrderPatch,
 } from "@/lib/orders-store";
 import { isAuthorized } from "@/lib/admin-auth";
+import { notifyOrderStatusTelegram } from "@/lib/telegram-notify";
 import {
   deleteOrderFiles,
   sanitizeOrderFile,
@@ -149,6 +150,9 @@ export async function PATCH(request: Request, { params }: Ctx) {
   }
 
   const updated = await updateOrder(code, patch);
+  if (updated && updated.status !== order.status) {
+    await notifyOrderStatusTelegram(updated, order.status);
+  }
   return NextResponse.json({ ok: true, order: updated });
 }
 

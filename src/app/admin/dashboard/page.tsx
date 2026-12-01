@@ -113,6 +113,8 @@ export default function AdminDashboardPage() {
   const token = useAdminToken();
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [productRequests, setProductRequests] = useState<ProductOrder[] | null>(null);
+  const [botStatus, setBotStatus] = useState("");
+  const [botBusy, setBotBusy] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -125,6 +127,28 @@ export default function AdminDashboardPage() {
       .then((json) => setProductRequests(json.orders ?? []))
       .catch(() => setProductRequests([]));
   }, [token]);
+
+  async function configureBot() {
+    if (!token || botBusy) return;
+    setBotBusy(true);
+    setBotStatus("Configuration en cours…");
+    try {
+      const res = await fetch("/api/telegram/setup", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json().catch(() => ({}));
+      setBotStatus(
+        res.ok
+          ? `✅ Bot configuré : ${json.webhookUrl ?? "webhook enregistré"}`
+          : `❌ ${json.error ?? "Échec de la configuration"}`
+      );
+    } catch {
+      setBotStatus("❌ Impossible de contacter le serveur.");
+    } finally {
+      setBotBusy(false);
+    }
+  }
 
   const stats = useMemo(() => {
     const list = orders ?? [];
@@ -213,6 +237,24 @@ export default function AdminDashboardPage() {
         <StatCard label="Demandes produits" value={stats.productTotal} tone="violet" icon={
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" /></svg>
         } />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-dzb-creamline bg-white px-5 py-4 shadow-[0_6px_20px_rgba(27,26,45,0.05)]">
+        <div>
+          <h2 className="font-display text-sm font-bold text-dzb-navy">Bot Telegram</h2>
+          <p className="text-xs text-dzb-faint">
+            Enregistre le webhook et les commandes après chaque nouveau déploiement.
+          </p>
+          {botStatus && <p className="mt-1 text-xs font-medium text-dzb-amberink">{botStatus}</p>}
+        </div>
+        <button
+          type="button"
+          onClick={configureBot}
+          disabled={botBusy}
+          className="rounded-full border-2 border-dzb-navy/10 px-4 py-2 text-xs font-semibold text-dzb-muted transition hover:border-dzb-amber hover:text-dzb-amberink disabled:opacity-50"
+        >
+          {botBusy ? "Configuration…" : "Configurer le bot"}
+        </button>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
