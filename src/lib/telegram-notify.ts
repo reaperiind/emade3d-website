@@ -60,7 +60,7 @@ const STATUS_ICONS: Record<string, string> = {
   CLOSED: "🏁",
 };
 
-function statusLabel(status: string): string {
+export function statusLabel(status: string): string {
   return STATUS_LABELS[status] ?? status;
 }
 

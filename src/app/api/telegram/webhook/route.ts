@@ -15,6 +15,7 @@ import {
 import {
   formatOrderDetailMessage,
   orderStatusKeyboard,
+  statusLabel,
 } from "@/lib/telegram-notify";
 
 export const runtime = "nodejs";
@@ -73,7 +74,8 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
         ],
       };
       const lines = orders.map(
-        (order) => `${order.code} — ${order.firstName} ${order.lastName}`
+        (order) =>
+          `${order.code} — ${order.firstName} ${order.lastName} • ${statusLabel(order.status)}`
       );
       await sendText(chatId!, `📋 Dernières commandes\n\n${lines.join("\n")}`, keyboard);
       return;
@@ -89,7 +91,10 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
         orders.length === 0
           ? "Aucune commande aujourd'hui."
           : `📅 ${orders.length} commande(s) aujourd'hui :\n${orders
-              .map((order) => `• ${order.code} — ${order.firstName} ${order.lastName}`)
+              .map(
+                (order) =>
+                  `• ${order.code} — ${order.firstName} ${order.lastName} • ${statusLabel(order.status)}`
+              )
               .join("\n")}`
       );
       return;
@@ -147,7 +152,7 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
       for (const order of orders) counts[order.status] = (counts[order.status] ?? 0) + 1;
       const lines = Object.entries(counts)
         .sort((a, b) => b[1] - a[1])
-        .map(([status, count]) => `• ${status} : ${count}`);
+        .map(([status, count]) => `• ${statusLabel(status)} : ${count}`);
       await sendText(
         chatId!,
         `📊 ${orders.length} commande(s)\n\n${lines.join("\n") || "Aucune donnée."}`
@@ -204,7 +209,7 @@ async function handleCallback(callback: TelegramCallbackQuery): Promise<void> {
       status: status as OrderStatus,
       at: new Date().toISOString(),
     });
-    await answerCallback(callback.id, `✅ ${status}`);
+    await answerCallback(callback.id, `✅ ${statusLabel(status)}`);
     if (updated && messageId != null) {
       await editText(chatId!, messageId, formatOrderDetailMessage(updated), orderStatusKeyboard(updated));
     }
