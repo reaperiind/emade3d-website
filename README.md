@@ -52,25 +52,28 @@ doit être codée en dur ailleurs** :
 
 | Clé | Rôle |
 | --- | --- |
-| `PORTAL_URL` | **Portail Emade3D** (racine, ex. `https://portal.emade3d.store`) |
-| `portalNewOrderUrl(locale)` | **Page « Demander un devis »** → `/fr/new` du Portail (page interne `/demander-un-devis` y redirige le client pour confirmer) |
-| `portalTrackingUrl(locale)` | **Lien « Suivre ma commande »** → `/fr/track` du Portail (page interne `/suivre-ma-commande` y redirige le client) |
-
-> **Commandes** — Le bouton « Mes commandes » du header (`src/components/ui/orders-menu.tsx`)
-> ouvre un menu au survol avec deux actions : **Nouvelle commande** (`/demander-un-devis`)
-> et **Suivre ma commande** (`/suivre-ma-commande`). Les deux pages sont internes et
-> redirigent vers le Portail à la confirmation — le site n'a pas son propre backend.
+| `PORTAL_URL` | Base URL des liens de commande/suivi (défaut : `https://emade3d.netlify.app`) |
+| `portalNewOrderUrl(locale)` | Page interne « Nouvelle commande » → `/fr/nouvelle-commande` |
+| `portalTrackingUrl(locale)` | Page interne « Suivre ma commande » → `/fr/suivre-ma-commande` |
 | `site.domain` | Domaine (SEO : canonical, sitemap, hreflang) |
 | `site.contact` | Téléphone, WhatsApp, e-mail, adresse, map, horaires |
 | `site.social` | Réseaux sociaux (vides = masqués) |
 | `site.brand.accent` | Couleur d'accent (celle du logo) |
 | `site.seo` | Titres / descriptions / mots-clés / image OpenGraph |
 
+> **Commandes** — Le menu « Mes commandes » du header
+> (`src/components/ui/orders-menu.tsx`) ouvre **Nouvelle commande**
+> (`/nouvelle-commande`) et **Suivre ma commande** (`/suivre-ma-commande`).
+> Les commandes sont enregistrées par les API routes du site, puis notifiées
+> par e-mail et Telegram. Remplacez l'URL Netlify par votre domaine définitif
+> quand il sera connecté.
+
 Il est aussi possible de surcharger via variables d'environnement :
 
 ```
-NEXT_PUBLIC_PORTAL_URL=https://portal.monsite.com
+NEXT_PUBLIC_PORTAL_URL=https://emade3d.netlify.app
 NEXT_PUBLIC_SITE_URL=https://www.emade3d.com
+APP_URL=https://emade3d.netlify.app
 ```
 
 ## Ajouter un service
@@ -123,7 +126,7 @@ npm run build && npm run start
 ```
 
 Vercel : importer le dépôt — aucun réglage requis (le middleware de langue est
-inclus). Puis configurer `NEXT_PUBLIC_SITE_URL` et les URL du Portail.
+inclus). Puis configurer `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_PORTAL_URL` et `APP_URL`.
 
 ### Notifications Telegram
 
@@ -135,7 +138,7 @@ d'environnement (Netlify : **Site settings → Environment variables**) :
 - `TELEGRAM_BOT_TOKEN` — token du bot
 - `TELEGRAM_CHAT_ID` — ID du chat ou du groupe
 - `TELEGRAM_THREAD_ID` — optionnel, ID du topic dans un groupe
-- `APP_URL` — URL de base du portail (défaut : `https://portal.emade3d.store`)
+- `APP_URL` — URL de base du site (défaut : `https://emade3d.netlify.app`)
 
 L'envoi est « best-effort » : si Telegram est indisponible, la commande est
 quand même enregistrée. Les mêmes variables `APP_URL` / `EMAIL_*` servent aux

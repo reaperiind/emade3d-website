@@ -19,7 +19,7 @@ import { productLabel } from "@/lib/product-email";
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "";
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID ?? "";
 const THREAD_ID = process.env.TELEGRAM_THREAD_ID ?? "";
-const APP_URL = (process.env.APP_URL ?? "https://portal.emade3d.store").replace(
+const APP_URL = (process.env.APP_URL ?? "https://emade3d.netlify.app").replace(
   /\/+(fr|en|ar)?\/?$/,
   ""
 );

@@ -18,7 +18,12 @@
 #   EMAIL_TO=     notification recipient(s), comma separated
 #   EMAIL_HOST=   smtp.gmail.com
 #   EMAIL_PORT=   465
-#   APP_URL=      base URL used in notification links
+#   APP_URL=      base URL used in notification links (https://emade3d.netlify.app)
+#
+# Telegram notifications (optional, best-effort):
+#   TELEGRAM_BOT_TOKEN=  token from @BotFather
+#   TELEGRAM_CHAT_ID=    destination chat/group id
+#   TELEGRAM_THREAD_ID=  optional topic id inside a group
 [functions]
   directory = ".netlify/functions-internal"
 

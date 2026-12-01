@@ -6,9 +6,9 @@ import { useI18n } from "@/i18n/provider";
 import { ArrowRightIcon } from "@/components/ui/icons";
 
 /**
- * The "Nouvelle commande" CTA opens the in-site order page, which in turn
- * sends the customer to the Emade3D Portal (see /src/config/site.ts →
- * PORTAL_URL). This keeps the funnel consistent and the portal URL centralized.
+ * The "Nouvelle commande" CTA opens the in-site order page. The base URL for
+ * notification/tracking links is centralized in `src/config/site.ts` as
+ * PORTAL_URL, so a custom domain can replace the default Netlify URL.
  */
 export function DevisCta({
   size = "md",

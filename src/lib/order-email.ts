@@ -23,7 +23,7 @@ const PORT = Number(process.env.EMAIL_PORT ?? 465);
 const USER = process.env.EMAIL_USER ?? "";
 const PASS = process.env.EMAIL_PASS ?? "";
 const TO_LIST = (process.env.EMAIL_TO ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-const APP_URL = (process.env.APP_URL ?? "https://portal.emade3d.store").replace(
+const APP_URL = (process.env.APP_URL ?? "https://emade3d.netlify.app").replace(
   /\/+(fr|en|ar)?\/?$/,
   ""
 );

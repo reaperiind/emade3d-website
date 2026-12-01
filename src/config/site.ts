@@ -4,24 +4,24 @@
  * Everything that is likely to change (links, contact details, socials,
  * SEO identifiers) lives here so the UI code never has to be touched.
  *
- * IMPORTANT: The order requests / tracking live on the existing Emade3D Portal.
- * The website never implements its own ordering system — it simply redirects
- * visitors to the Portal through the two URLs below.
+ * Ordering and tracking are handled by this app itself. PORTAL_URL is kept
+ * as the configurable base URL so a custom domain can replace the default
+ * Netlify URL without touching the page components.
  */
 
 import type { Locale } from "@/i18n/config";
 
 export const PORTAL_URL =
-  process.env.NEXT_PUBLIC_PORTAL_URL ?? "https://portal.emade3d.store";
+  process.env.NEXT_PUBLIC_PORTAL_URL ?? "https://emade3d.netlify.app";
 
-/** Portal order page for a given locale, e.g. /fr/new. */
+/** In-site new order page for a given locale, e.g. /fr/nouvelle-commande. */
 export function portalNewOrderUrl(locale: Locale): string {
-  return `${PORTAL_URL}/${locale}/new`;
+  return `${PORTAL_URL}/${locale}/nouvelle-commande`;
 }
 
-/** Portal tracking page for a given locale, e.g. /fr/track. */
+/** In-site tracking page for a given locale, e.g. /fr/suivre-ma-commande. */
 export function portalTrackingUrl(locale: Locale): string {
-  return `${PORTAL_URL}/${locale}/track`;
+  return `${PORTAL_URL}/${locale}/suivre-ma-commande`;
 }
 
 /**
