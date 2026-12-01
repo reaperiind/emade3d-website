@@ -157,9 +157,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "storage_failed" }, { status: 500 });
   }
 
-  // Notify the owner by email and Telegram — best-effort and non-blocking.
-  void notifyNewOrder(order).catch(() => undefined);
-  void notifyOrderTelegram(order).catch(() => undefined);
+  // Notify the owner before responding: on serverless, fire-and-forget promises
+  // can be frozen as soon as the response is returned.
+  await Promise.allSettled([
+    notifyNewOrder(order),
+    notifyOrderTelegram(order),
+  ]);
 
   return NextResponse.json({ ok: true, code }, { status: 201 });
 }

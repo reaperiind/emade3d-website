@@ -144,9 +144,12 @@ export async function POST(request: Request) {
 
   const products = await getProducts().catch(() => []);
   const product = products.find((p) => p.slug === order.productSlug);
-  // Best-effort email and Telegram, non-blocking.
-  void notifyProductOrder(order, product).catch(() => undefined);
-  void notifyProductOrderTelegram(order, product).catch(() => undefined);
+  // Best-effort, but awaited so the serverless function is not frozen before
+  // the notifications finish.
+  await Promise.allSettled([
+    notifyProductOrder(order, product),
+    notifyProductOrderTelegram(order, product),
+  ]);
 
   return NextResponse.json({ ok: true, id: order.id }, { status: 201 });
 }

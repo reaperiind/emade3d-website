@@ -50,7 +50,10 @@ export async function notifyProductOrder(
   order: ProductOrder,
   product?: Product
 ): Promise<void> {
-  if (!USER || !PASS || TO_LIST.length === 0) return;
+  if (!USER || !PASS || TO_LIST.length === 0) {
+    console.warn("[email] skipped: EMAIL_USER, EMAIL_PASS or EMAIL_TO is missing");
+    return;
+  }
 
   const name = productLabel(product, order.locale);
   const transporter = nodemailer.createTransport({
@@ -58,6 +61,9 @@ export async function notifyProductOrder(
     port: PORT,
     secure: PORT === 465,
     auth: { user: USER, pass: PASS },
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 8000,
   });
 
   const selectionLines = (order.selections ?? []).map(
@@ -143,6 +149,7 @@ export async function notifyProductOrder(
       text,
       html,
     });
+    console.log(`[email] product-order notification sent for ${order.id}`);
   } catch (err) {
     console.error("[email] failed to send product-order notification", err);
   }

@@ -92,7 +92,12 @@ export function formatProductOrderTelegramMessage(
 
 /** Sends one message. Never throws, never logs the bot token. */
 async function sendTelegramMessage(text: string): Promise<void> {
-  if (!TOKEN || !CHAT_ID) return;
+  if (!TOKEN || !CHAT_ID) {
+    console.warn(
+      "[telegram] skipped: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is missing"
+    );
+    return;
+  }
 
   const url = `https://api.telegram.org/bot${TOKEN}/sendMessage`;
   const body: Record<string, string | number | boolean> = {
@@ -118,6 +123,8 @@ async function sendTelegramMessage(text: string): Promise<void> {
       console.error(
         `[telegram] sendMessage failed (${response.status}): ${clip(detail, 300)}`
       );
+    } else {
+      console.log("[telegram] notification sent");
     }
   } catch (err) {
     console.error("[telegram] failed to send notification", err);
