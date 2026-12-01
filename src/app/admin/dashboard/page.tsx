@@ -115,6 +115,8 @@ export default function AdminDashboardPage() {
   const [productRequests, setProductRequests] = useState<ProductOrder[] | null>(null);
   const [botStatus, setBotStatus] = useState("");
   const [botBusy, setBotBusy] = useState(false);
+  const [alertStatus, setAlertStatus] = useState("");
+  const [alertBusy, setAlertBusy] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -147,6 +149,33 @@ export default function AdminDashboardPage() {
       setBotStatus("❌ Impossible de contacter le serveur.");
     } finally {
       setBotBusy(false);
+    }
+  }
+
+  async function testAlerts() {
+    if (!token || alertBusy) return;
+    setAlertBusy(true);
+    setAlertStatus("Envoi en cours…");
+    try {
+      const res = await fetch("/api/telegram/alerts", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAlertStatus(`❌ ${json.error ?? "Échec de l'envoi"}`);
+      } else {
+        const sent: string[] = Array.isArray(json.sent) ? json.sent : [];
+        setAlertStatus(
+          sent.length === 0
+            ? "✅ Aucune alerte à envoyer."
+            : `✅ Alertes envoyées : ${sent.join(", ")}`
+        );
+      }
+    } catch {
+      setAlertStatus("❌ Impossible de contacter le serveur.");
+    } finally {
+      setAlertBusy(false);
     }
   }
 
@@ -246,15 +275,26 @@ export default function AdminDashboardPage() {
             Enregistre le webhook et les commandes après chaque nouveau déploiement.
           </p>
           {botStatus && <p className="mt-1 text-xs font-medium text-dzb-amberink">{botStatus}</p>}
+          {alertStatus && <p className="mt-1 text-xs font-medium text-dzb-amberink">{alertStatus}</p>}
         </div>
-        <button
-          type="button"
-          onClick={configureBot}
-          disabled={botBusy}
-          className="rounded-full border-2 border-dzb-navy/10 px-4 py-2 text-xs font-semibold text-dzb-muted transition hover:border-dzb-amber hover:text-dzb-amberink disabled:opacity-50"
-        >
-          {botBusy ? "Configuration…" : "Configurer le bot"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={testAlerts}
+            disabled={alertBusy}
+            className="rounded-full border-2 border-dzb-navy/10 px-4 py-2 text-xs font-semibold text-dzb-muted transition hover:border-dzb-amber hover:text-dzb-amberink disabled:opacity-50"
+          >
+            {alertBusy ? "Envoi…" : "Tester les alertes"}
+          </button>
+          <button
+            type="button"
+            onClick={configureBot}
+            disabled={botBusy}
+            className="rounded-full border-2 border-dzb-navy/10 px-4 py-2 text-xs font-semibold text-dzb-muted transition hover:border-dzb-amber hover:text-dzb-amberink disabled:opacity-50"
+          >
+            {botBusy ? "Configuration…" : "Configurer le bot"}
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">

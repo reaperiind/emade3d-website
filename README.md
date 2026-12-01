@@ -214,6 +214,21 @@ nécessaire. Le planning se trouve dans l'export `config` du fichier de la
 fonction (`0 8 * * *` en UTC). Un administrateur connecté peut aussi déclencher
 le résumé manuellement en appelant cette route.
 
+#### Alertes opérationnelles
+
+La fonction planifiée `netlify/functions/daily-alerts.mts` envoie chaque jour
+à **10:00 (heure d'Alger)** les alertes utiles vers `TELEGRAM_THREAD_ALERTS`
+(ou le topic par défaut). Rien n'est envoyé les jours sans alerte :
+
+- commandes actives sans mise à jour depuis plus de **48 h** ;
+- livraisons souhaitées pour **demain** ;
+- dates de livraison souhaitées **dépassées** alors que la commande est active.
+
+Elle appelle la route protégée `/api/telegram/alerts` avec le même secret que
+le résumé quotidien. En plus, lorsqu'un e-mail de notification échoue (SMTP mal
+configuré), une alerte « ⚠️ Échec de l'e-mail » est envoyée immédiatement dans
+le topic des alertes — la commande reste bien enregistrée.
+
 ## Zone « contact » / formulaire
 
 Le formulaire de contact fonctionne **sans backend** : il prépare un e-mail

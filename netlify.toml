@@ -34,6 +34,9 @@
 # Daily summary: the scheduled function in netlify/functions/daily-summary.mts
 # runs every day at 08:00 UTC (09:00 Algiers) and posts the day's figures to
 # the Telegram chat. No extra environment variable is required.
+# Daily alerts: netlify/functions/daily-alerts.mts runs at 09:00 UTC (10:00
+# Algiers) and posts late orders and delivery reminders only when needed.
+# Failed notification e-mails are reported immediately to TELEGRAM_THREAD_ALERTS.
 [functions]
   directory = "netlify/functions"
 

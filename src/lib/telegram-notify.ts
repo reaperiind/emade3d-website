@@ -290,6 +290,16 @@ export async function notifyProductOrderTelegram(
 }
 
 /**
+ * Operational alert (failed e-mail, late orders, delivery reminders).
+ *
+ * Routed to TELEGRAM_THREAD_ALERTS when configured, otherwise to the default
+ * topic/chat. Never throws.
+ */
+export async function notifyTelegramAlert(text: string): Promise<void> {
+  await sendTelegramMessage(text, undefined, "alert");
+}
+
+/**
  * Sends every design file attached to an order as a document, so the admin can
  * open STL/3MF files without leaving Telegram. Never throws.
  */

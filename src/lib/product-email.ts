@@ -49,10 +49,10 @@ function deliveryLabel(order: ProductOrder): string {
 export async function notifyProductOrder(
   order: ProductOrder,
   product?: Product
-): Promise<void> {
+): Promise<"sent" | "skipped" | "failed"> {
   if (!USER || !PASS || TO_LIST.length === 0) {
     console.warn("[email] skipped: EMAIL_USER, EMAIL_PASS or EMAIL_TO is missing");
-    return;
+    return "skipped";
   }
 
   const name = productLabel(product, order.locale);
@@ -150,7 +150,9 @@ export async function notifyProductOrder(
       html,
     });
     console.log(`[email] product-order notification sent for ${order.id}`);
+    return "sent";
   } catch (err) {
     console.error("[email] failed to send product-order notification", err);
+    return "failed";
   }
 }

@@ -9,7 +9,10 @@ import {
 } from "@/lib/product-orders-store";
 import { getProducts } from "@/lib/products-store";
 import { notifyProductOrder } from "@/lib/product-email";
-import { notifyProductOrderTelegram } from "@/lib/telegram-notify";
+import {
+  notifyProductOrderTelegram,
+  notifyTelegramAlert,
+} from "@/lib/telegram-notify";
 import { isAuthorized } from "@/lib/admin-auth";
 import { getSettings } from "@/lib/settings-store";
 import type { DeliveryInfo } from "@/lib/order-flows";
@@ -146,10 +149,24 @@ export async function POST(request: Request) {
   const product = products.find((p) => p.slug === order.productSlug);
   // Best-effort, but awaited so the serverless function is not frozen before
   // the notifications finish.
-  await Promise.allSettled([
+  const [emailResult] = await Promise.allSettled([
     notifyProductOrder(order, product),
     notifyProductOrderTelegram(order, product),
   ]);
+
+  if (emailResult.status === "fulfilled" && emailResult.value === "failed") {
+    await notifyTelegramAlert(
+      [
+        "⚠️ Échec de l'e-mail de notification",
+        "",
+        `Demande produit : ${order.id}`,
+        `Client : ${order.customerName}`,
+        `Téléphone : ${order.phone}`,
+        "",
+        "La demande est bien enregistrée. Vérifiez EMAIL_USER / EMAIL_PASS / EMAIL_TO sur Netlify.",
+      ].join("\n")
+    );
+  }
 
   return NextResponse.json({ ok: true, id: order.id }, { status: 201 });
 }

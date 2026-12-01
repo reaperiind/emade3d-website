@@ -211,10 +211,12 @@ export function formatOrderHtml(order: Order): string {
 }
 
 /** Sends the "new order" notification email. Never throws. */
-export async function notifyNewOrder(order: Order): Promise<void> {
+export async function notifyNewOrder(
+  order: Order
+): Promise<"sent" | "skipped" | "failed"> {
   if (!USER || !PASS || TO_LIST.length === 0) {
     console.warn("[email] skipped: EMAIL_USER, EMAIL_PASS or EMAIL_TO is missing");
-    return;
+    return "skipped";
   }
 
   const transporter = nodemailer.createTransport({
@@ -245,8 +247,10 @@ export async function notifyNewOrder(order: Order): Promise<void> {
       html: formatOrderHtml(order),
     });
     console.log(`[email] new-order notification sent to ${order.code}`);
+    return "sent";
   } catch (err) {
     // Best-effort: never break the order submission flow.
     console.error("[email] failed to send new-order notification", err);
+    return "failed";
   }
 }

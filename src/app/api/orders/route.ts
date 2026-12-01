@@ -9,7 +9,10 @@ import { isAuthorized } from "@/lib/admin-auth";
 import { getSettings } from "@/lib/settings-store";
 import { sanitizeOrderFile } from "@/lib/order-files-store";
 import { notifyNewOrder } from "@/lib/order-email";
-import { notifyOrderTelegram } from "@/lib/telegram-notify";
+import {
+  notifyOrderTelegram,
+  notifyTelegramAlert,
+} from "@/lib/telegram-notify";
 import type { DeliveryInfo } from "@/lib/order-flows";
 
 export const runtime = "nodejs";
@@ -159,10 +162,26 @@ export async function POST(request: Request) {
 
   // Notify the owner before responding: on serverless, fire-and-forget promises
   // can be frozen as soon as the response is returned.
-  await Promise.allSettled([
+  const [emailResult] = await Promise.allSettled([
     notifyNewOrder(order),
     notifyOrderTelegram(order),
   ]);
+
+  // Email failures are surfaced in the Telegram alerts topic so a broken SMTP
+  // configuration is noticed instead of silently losing notifications.
+  if (emailResult.status === "fulfilled" && emailResult.value === "failed") {
+    await notifyTelegramAlert(
+      [
+        "⚠️ Échec de l'e-mail de notification",
+        "",
+        `Commande : ${order.code}`,
+        `Client : ${order.firstName} ${order.lastName}`,
+        `Téléphone : ${order.phone}`,
+        "",
+        "La commande est bien enregistrée. Vérifiez EMAIL_USER / EMAIL_PASS / EMAIL_TO sur Netlify.",
+      ].join("\n")
+    );
+  }
 
   return NextResponse.json({ ok: true, code }, { status: 201 });
 }
