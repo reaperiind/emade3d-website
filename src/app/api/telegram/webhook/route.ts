@@ -48,14 +48,6 @@ function isAllowedChat(chatId: number | undefined): boolean {
 
 async function handleMessage(message: TelegramMessage): Promise<void> {
   const chatId = message.chat?.id;
-  if (!isAllowedChat(chatId)) return;
-
-  // Restrict commands to the configured admins. When TELEGRAM_ADMIN_IDS is
-  // empty, isTelegramAdmin() keeps the legacy behaviour (any group member).
-  if (!isTelegramAdmin(message.from?.id)) {
-    console.warn("[telegram] ignored command from unauthorized user", message.from?.id);
-    return;
-  }
 
   const text = (message.text ?? "").trim();
   if (!text) return;
@@ -68,6 +60,42 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
   const threadId = message.message_thread_id;
   const reply = (body: string, keyboard?: InlineKeyboardMarkup) =>
     sendText(chatId!, body, keyboard, { threadId });
+
+  // /id is a safe diagnostic command: it works in any chat so a new group can
+  // be configured even when TELEGRAM_CHAT_ID is still wrong or missing.
+  if (command === "/id") {
+    if (chatId == null) return;
+    await reply(
+      [
+        "🆔 Identifiants Telegram",
+        "",
+        `Chat : ${chatId}`,
+        `Topic : ${threadId ?? "aucun (General)"}`,
+        `Utilisateur : ${message.from?.id ?? "—"}`,
+        "",
+        "Copiez la valeur « Chat » dans TELEGRAM_CHAT_ID, le topic dans TELEGRAM_THREAD_*, et l'utilisateur dans TELEGRAM_ADMIN_IDS.",
+      ].join("\n")
+    );
+    return;
+  }
+
+  if (!isAllowedChat(chatId)) {
+    console.warn(
+      "[telegram] ignored message from unexpected chat",
+      JSON.stringify({ chatId, expected: TELEGRAM_CHAT_ID })
+    );
+    return;
+  }
+
+  // Restrict commands to the configured admins. When TELEGRAM_ADMIN_IDS is
+  // empty, isTelegramAdmin() keeps the legacy behaviour (any group member).
+  if (!isTelegramAdmin(message.from?.id)) {
+    console.warn(
+      "[telegram] ignored command from unauthorized user",
+      JSON.stringify({ userId: message.from?.id, allowed: TELEGRAM_ADMIN_IDS })
+    );
+    return;
+  }
 
   switch (command) {
     case "/start":

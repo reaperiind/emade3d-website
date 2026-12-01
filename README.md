@@ -168,7 +168,8 @@ Commandes disponibles dans le chat autorisé (`TELEGRAM_CHAT_ID`) :
 - `/order EMD-XXXXXX` — détails d'une commande
 - `/note EMD-XXXXXX texte` — ajoute une note visible par le client
 - `/stats` — statistiques rapides
-- `/id` — affiche les IDs du chat, du topic et de l'utilisateur
+- `/id` — affiche les IDs du chat, du topic et de l'utilisateur (fonctionne dans
+  n'importe quelle conversation, même avant que `TELEGRAM_CHAT_ID` soit correct)
 
 Les notifications de nouvelle commande et de changement de statut contiennent
 des boutons pour passer aux 3 étapes suivantes du workflow, ou ouvrir le
