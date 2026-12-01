@@ -184,7 +184,7 @@ Pour limiter les commandes et les boutons à de vrais administrateurs, ajoutez
 `TELEGRAM_ADMIN_IDS` avec leurs IDs numériques, séparés par des virgules.
 Le plus simple est d'envoyer `/id` dans le groupe : le bot répond avec l'ID du
 chat, du topic et de l'utilisateur. Une fois la variable définie, les autres
-membres sont ignorés et reçoivent « ⛔ Non autorisé » sur les boutons.
+membres reçoivent « ⛔ Non autorisé » et leurs actions sont refusées.
 
 Si le groupe utilise des **Topics**, chaque flux peut aller dans son propre
 sujet grâce à `TELEGRAM_THREAD_NEW_ORDERS`, `TELEGRAM_THREAD_STATUS`,

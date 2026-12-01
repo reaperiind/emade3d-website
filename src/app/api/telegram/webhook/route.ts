@@ -94,6 +94,7 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
       "[telegram] ignored command from unauthorized user",
       JSON.stringify({ userId: message.from?.id, allowed: TELEGRAM_ADMIN_IDS })
     );
+    await reply("⛔ Non autorisé");
     return;
   }
 
