@@ -17,6 +17,7 @@ import {
 import {
   formatOrderDetailMessage,
   orderStatusKeyboard,
+  sendOrderFilesTelegram,
   statusLabel,
 } from "@/lib/telegram-notify";
 
@@ -30,12 +31,16 @@ const HELP = `🤖 Emade3D Bot
 /orders — 5 dernières commandes
 /today — Commandes reçues aujourd'hui
 /order EMD-XXXXXX — Détails d'une commande
+/price EMD-XXXXXX 4500 — Définir le prix
+/find texte — Chercher par nom, téléphone ou code
+/late [heures] — Commandes sans mise à jour (48h par défaut)
 /note EMD-XXXXXX texte — Ajouter une note visible par le client
 /stats — Statistiques rapides
 /id — Afficher les IDs du chat, du topic et de l'utilisateur
 
 Vous pouvez aussi envoyer directement un code EMD-XXXXXX.
-Les boutons sous les notifications changent le statut sans ouvrir l'admin.
+Les boutons sous les notifications changent le statut, envoient les fichiers
+du client ou ouvrent une conversation WhatsApp.
 
 Accès réservé aux administrateurs configurés dans TELEGRAM_ADMIN_IDS.`;
 
@@ -161,6 +166,123 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
       return;
     }
 
+    case "/price": {
+      const code = (args[0] ?? "").toUpperCase();
+      const rawAmount = args
+        .slice(1)
+        .join("")
+        .replace(/[^\d.,]/g, "")
+        .replace(",", ".");
+      const amount = Number(rawAmount);
+      if (!code || !rawAmount || !Number.isFinite(amount) || amount <= 0) {
+        await reply("Usage : /price EMD-XXXXXX 4500");
+        return;
+      }
+      const order = await getOrder(code);
+      if (!order) {
+        await reply(`❌ Commande ${code} introuvable.`);
+        return;
+      }
+      const currency = order.currency ?? "DA";
+      const updated = await updateOrder(code, { price: amount, currency });
+      await reply(
+        `💰 Prix défini pour ${code} : ${amount.toLocaleString("fr-FR")} ${currency}\n\nLe client le voit immédiatement sur sa page de suivi.`,
+        updated ? orderStatusKeyboard(updated) : undefined
+      );
+      return;
+    }
+
+    case "/find": {
+      const query = args.join(" ").trim();
+      if (!query) {
+        await reply("Usage : /find nom, téléphone ou code");
+        return;
+      }
+      const needle = query.toLowerCase();
+      const digits = query.replace(/\D/g, "");
+      const matches = [...(await getAllOrders())]
+        .filter(
+          (order) =>
+            order.code.toLowerCase().includes(needle) ||
+            `${order.firstName} ${order.lastName}`.toLowerCase().includes(needle) ||
+            order.lastName.toLowerCase().includes(needle) ||
+            (digits.length >= 4 &&
+              order.phone.replace(/\D/g, "").includes(digits))
+        )
+        .sort(
+          (a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        )
+        .slice(0, 5);
+
+      if (matches.length === 0) {
+        await reply(`🔍 Aucun résultat pour « ${query} ».`);
+        return;
+      }
+
+      const keyboard: InlineKeyboardMarkup = {
+        inline_keyboard: [
+          matches.map((order) => ({
+            text: `${order.code} — ${order.firstName}`,
+            callback_data: `view:${order.code}`,
+          })),
+        ],
+      };
+      const lines = matches.map(
+        (order) =>
+          `${order.code} — ${order.firstName} ${order.lastName} • ${order.phone} • ${statusLabel(order.status)}`
+      );
+      await reply(`🔍 ${matches.length} résultat(s)\n\n${lines.join("\n")}`, keyboard);
+      return;
+    }
+
+    case "/late": {
+      const requested = Number(args[0]);
+      const hours = Number.isFinite(requested) && requested > 0 ? requested : 48;
+      const threshold = Date.now() - hours * 60 * 60 * 1000;
+
+      const late = (await getAllOrders())
+        .filter(
+          (order) => order.status !== "DELIVERED" && order.status !== "CLOSED"
+        )
+        .map((order) => {
+          const at = order.history[order.history.length - 1]?.at ?? order.createdAt;
+          const timestamp = new Date(at).getTime();
+          return { order, timestamp };
+        })
+        .filter((entry) => Number.isFinite(entry.timestamp) && entry.timestamp < threshold)
+        .sort((a, b) => a.timestamp - b.timestamp)
+        .slice(0, 10);
+
+      if (late.length === 0) {
+        await reply(`✅ Aucune commande sans mise à jour depuis ${hours}h.`);
+        return;
+      }
+
+      const elapsed = (timestamp: number) => {
+        const diffHours = Math.max(1, Math.round((Date.now() - timestamp) / 3_600_000));
+        return diffHours >= 48 ? `${Math.round(diffHours / 24)} j` : `${diffHours} h`;
+      };
+
+      const keyboard: InlineKeyboardMarkup = {
+        inline_keyboard: [
+          late.map(({ order }) => ({
+            text: order.code,
+            callback_data: `view:${order.code}`,
+          })),
+        ],
+      };
+      const lines = late.map(
+        ({ order, timestamp }) =>
+          `• ${order.code} — ${order.firstName} ${order.lastName} • ${statusLabel(order.status)} • il y a ${elapsed(timestamp)}`
+      );
+      await reply(
+        `⏰ ${late.length} commande(s) sans mise à jour depuis plus de ${hours}h\n\n${lines.join("\n")}`,
+        keyboard
+      );
+      return;
+    }
+
     case "/note": {
       const code = (args.shift() ?? "").toUpperCase();
       const noteText = args.join(" ").trim();
@@ -204,21 +326,6 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
       return;
     }
 
-    case "/id": {
-      await reply(
-        [
-          "🆔 Identifiants Telegram",
-          "",
-          `Chat : ${chatId}`,
-          `Topic : ${threadId ?? "aucun (General)"}`,
-          `Utilisateur : ${message.from?.id ?? "—"}`,
-          "",
-          "Utilisez ces valeurs pour TELEGRAM_CHAT_ID, TELEGRAM_THREAD_* et TELEGRAM_ADMIN_IDS.",
-        ].join("\n")
-      );
-      return;
-    }
-
     default: {
       if (/^EMD-[A-Z0-9]{6}$/i.test(text)) {
         const order = await getOrder(text.toUpperCase());
@@ -245,6 +352,35 @@ async function handleCallback(callback: TelegramCallbackQuery): Promise<void> {
     await answerCallback(callback.id);
     if (order && messageId != null) {
       await editText(chatId!, messageId, formatOrderDetailMessage(order), orderStatusKeyboard(order));
+    }
+    return;
+  }
+
+  if (data.startsWith("files:")) {
+    const order = await getOrder(data.slice(6).toUpperCase());
+    if (!order) {
+      await answerCallback(callback.id, "❌ Commande introuvable", true);
+      return;
+    }
+    const files = order.files ?? [];
+    if (files.length === 0) {
+      await answerCallback(callback.id, "Aucun fichier joint", true);
+      return;
+    }
+
+    await answerCallback(callback.id, `⏳ Envoi de ${files.length} fichier(s)…`);
+    const result = await sendOrderFilesTelegram(
+      chatId!,
+      order,
+      callback.message?.message_thread_id
+    );
+    if (result.failed > 0) {
+      await sendText(
+        chatId!,
+        `⚠️ ${result.sent}/${files.length} fichier(s) envoyé(s) pour ${order.code}.`,
+        undefined,
+        { threadId: callback.message?.message_thread_id }
+      );
     }
     return;
   }

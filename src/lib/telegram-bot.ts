@@ -148,6 +148,40 @@ export async function telegramApi<T>(
   }
 }
 
+/**
+ * Calls a Telegram Bot API method with a multipart body (document uploads).
+ * The browser/Node fetch sets the multipart boundary automatically, so no
+ * Content-Type header must be provided here.
+ */
+export async function telegramApiForm<T>(
+  method: string,
+  form: FormData
+): Promise<T> {
+  if (!TELEGRAM_TOKEN) throw new Error("TELEGRAM_BOT_TOKEN is missing");
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 25000);
+  try {
+    const response = await fetch(`${API_BASE}/${method}`, {
+      method: "POST",
+      body: form,
+      signal: controller.signal,
+    });
+    const data = (await response.json().catch(() => ({}))) as {
+      ok?: boolean;
+      result?: T;
+      description?: string;
+      error_code?: number;
+    };
+    if (!response.ok || !data.ok) {
+      throw new Error(data.description ?? `Telegram HTTP ${response.status}`);
+    }
+    return data.result as T;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function webhookUrl(): string {
   return `${APP_URL}/api/telegram/webhook`;
 }
@@ -232,6 +266,9 @@ const BOT_COMMANDS = [
   { command: "orders", description: "Dernières commandes" },
   { command: "today", description: "Commandes reçues aujourd'hui" },
   { command: "order", description: "Détails: /order EMD-XXXXXX" },
+  { command: "price", description: "Prix: /price EMD-XXXXXX 4500" },
+  { command: "find", description: "Rechercher un nom, téléphone ou code" },
+  { command: "late", description: "Commandes sans mise à jour" },
   { command: "note", description: "Ajouter une note: /note CODE texte" },
   { command: "stats", description: "Statistiques rapides" },
   { command: "id", description: "Afficher les IDs chat/topic/utilisateur" },

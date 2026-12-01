@@ -11,11 +11,13 @@ import type { ProductOrder } from "@/lib/product-orders-store";
 import type { Product } from "@/data/products";
 import type { DeliveryInfo, OrderStatus } from "@/lib/order-flows";
 import { statusesFor } from "@/lib/order-flows";
+import { getOrderFile } from "@/lib/order-files-store";
 import { productLabel } from "@/lib/product-email";
 import {
   TELEGRAM_CHAT_ID,
   TELEGRAM_TOKEN,
   telegramApi,
+  telegramApiForm,
   threadFieldFor,
   type InlineKeyboardMarkup,
   type TelegramThreadKind,
@@ -96,19 +98,52 @@ function trackingUrl(order: Order): string {
   return `${APP_URL}/${locale}/suivre-ma-commande?code=${encodeURIComponent(order.code)}`;
 }
 
-/** Inline buttons for the next 3 statuses of this order's workflow. */
+/**
+ * Builds a wa.me link for the customer's phone number.
+ *
+ * Algerian numbers are the common case: a leading 0 is replaced by the 213
+ * country code. Other formats are passed through as-is (digits only).
+ */
+export function whatsappUrl(order: Order): string | null {
+  const digits = (order.phone ?? "").replace(/\D/g, "");
+  if (digits.length < 6) return null;
+
+  let international = digits;
+  if (digits.startsWith("00")) international = digits.slice(2);
+  else if (digits.startsWith("0")) international = `213${digits.slice(1)}`;
+  else if (digits.length === 9 && !digits.startsWith("213")) {
+    international = `213${digits}`;
+  }
+
+  const text = `Bonjour ${order.firstName}, concernant votre commande ${order.code} chez Emade3D…`;
+  return `https://wa.me/${international}?text=${encodeURIComponent(text)}`;
+}
+
+/** Inline buttons: next statuses, order files, WhatsApp and details. */
 export function orderStatusKeyboard(order: Order): InlineKeyboardMarkup {
   const flow = statusesFor(order.serviceType);
   const currentIndex = flow.indexOf(order.status as OrderStatus);
   const start = currentIndex < 0 ? 0 : currentIndex + 1;
   const upcoming = flow.slice(start, start + 3);
 
-  const rows = upcoming.map((status) => [
+  const rows: InlineKeyboardMarkup["inline_keyboard"] = upcoming.map((status) => [
     {
       text: `${STATUS_ICONS[status] ?? "•"} ${statusLabel(status)}`,
       callback_data: `st:${order.code}:${status}`,
     },
   ]);
+
+  const extras: InlineKeyboardMarkup["inline_keyboard"][number] = [];
+  if (order.files?.length) {
+    extras.push({
+      text: `📎 Fichiers (${order.files.length})`,
+      callback_data: `files:${order.code}`,
+    });
+  }
+  const wa = whatsappUrl(order);
+  if (wa) extras.push({ text: "💬 WhatsApp", url: wa });
+  if (extras.length > 0) rows.push(extras);
+
   rows.push([{ text: "📄 Détails", callback_data: `view:${order.code}` }]);
   return { inline_keyboard: rows };
 }
@@ -252,6 +287,55 @@ export async function notifyProductOrderTelegram(
     undefined,
     "newOrder"
   );
+}
+
+/**
+ * Sends every design file attached to an order as a document, so the admin can
+ * open STL/3MF files without leaving Telegram. Never throws.
+ */
+export async function sendOrderFilesTelegram(
+  chatId: number | string,
+  order: Order,
+  threadId?: number
+): Promise<{ sent: number; failed: number }> {
+  const files = order.files ?? [];
+  if (!TELEGRAM_TOKEN || files.length === 0) {
+    return { sent: 0, failed: files.length };
+  }
+
+  let sent = 0;
+  let failed = 0;
+  for (const file of files) {
+    try {
+      const stored = await getOrderFile(file.key);
+      if (!stored) {
+        failed += 1;
+        continue;
+      }
+      const form = new FormData();
+      form.append("chat_id", String(chatId));
+      form.append(
+        "document",
+        new Blob([stored.data], { type: stored.contentType }),
+        stored.name || file.name
+      );
+      form.append(
+        "caption",
+        clip(`📎 ${order.code} — ${file.name}`, 900)
+      );
+      for (const [key, value] of Object.entries(
+        threadFieldFor("default", threadId)
+      )) {
+        form.append(key, String(value));
+      }
+      await telegramApiForm("sendDocument", form);
+      sent += 1;
+    } catch (err) {
+      failed += 1;
+      console.error("[telegram] failed to send order file", file.key, err);
+    }
+  }
+  return { sent, failed };
 }
 
 const ALGIERS_TIMEZONE = "Africa/Algiers";
