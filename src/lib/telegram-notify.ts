@@ -16,8 +16,9 @@ import {
   TELEGRAM_CHAT_ID,
   TELEGRAM_TOKEN,
   telegramApi,
-  webhookThreadField,
+  threadFieldFor,
   type InlineKeyboardMarkup,
+  type TelegramThreadKind,
 } from "@/lib/telegram-bot";
 
 const APP_URL = (process.env.APP_URL ?? "https://emade3d.netlify.app").replace(
@@ -196,7 +197,8 @@ export function formatProductOrderTelegramMessage(
 /** Sends one message. Never throws, never logs the bot token. */
 async function sendTelegramMessage(
   text: string,
-  keyboard?: InlineKeyboardMarkup
+  keyboard?: InlineKeyboardMarkup,
+  kind: TelegramThreadKind = "default"
 ): Promise<void> {
   if (!TELEGRAM_TOKEN || !TELEGRAM_CHAT_ID) {
     console.warn(
@@ -210,7 +212,7 @@ async function sendTelegramMessage(
       chat_id: TELEGRAM_CHAT_ID,
       text: clip(text, 4000),
       disable_web_page_preview: true,
-      ...webhookThreadField(),
+      ...threadFieldFor(kind),
       ...(keyboard ? { reply_markup: keyboard } : {}),
     });
     console.log("[telegram] notification sent");
@@ -223,7 +225,8 @@ async function sendTelegramMessage(
 export async function notifyOrderTelegram(order: Order): Promise<void> {
   await sendTelegramMessage(
     formatOrderTelegramMessage(order),
-    orderStatusKeyboard(order)
+    orderStatusKeyboard(order),
+    "newOrder"
   );
 }
 
@@ -234,7 +237,8 @@ export async function notifyOrderStatusTelegram(
 ): Promise<void> {
   await sendTelegramMessage(
     formatOrderStatusMessage(order, previousStatus),
-    orderStatusKeyboard(order)
+    orderStatusKeyboard(order),
+    "status"
   );
 }
 
@@ -243,7 +247,11 @@ export async function notifyProductOrderTelegram(
   order: ProductOrder,
   product?: Product
 ): Promise<void> {
-  await sendTelegramMessage(formatProductOrderTelegramMessage(order, product));
+  await sendTelegramMessage(
+    formatProductOrderTelegramMessage(order, product),
+    undefined,
+    "newOrder"
+  );
 }
 
 const ALGIERS_TIMEZONE = "Africa/Algiers";

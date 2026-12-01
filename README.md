@@ -136,9 +136,18 @@ token et l'ID du chat/groupe de destination, puis ajoutez ces variables
 d'environnement (Netlify : **Site settings → Environment variables**) :
 
 - `TELEGRAM_BOT_TOKEN` — token du bot
-- `TELEGRAM_CHAT_ID` — ID du chat ou du groupe
-- `TELEGRAM_THREAD_ID` — optionnel, ID du topic dans un groupe
+- `TELEGRAM_CHAT_ID` — ID du chat ou du groupe (négatif pour un groupe)
+- `TELEGRAM_THREAD_ID` — optionnel, topic par défaut dans un groupe
+- `TELEGRAM_ADMIN_IDS` — optionnel, IDs numériques des utilisateurs autorisés,
+  séparés par des virgules (recommandé)
+- `TELEGRAM_THREAD_NEW_ORDERS` — optionnel, topic des nouvelles commandes
+- `TELEGRAM_THREAD_STATUS` — optionnel, topic des changements de statut
+- `TELEGRAM_THREAD_SUMMARY` — optionnel, topic du résumé quotidien
+- `TELEGRAM_THREAD_ALERTS` — optionnel, topic des alertes
 - `APP_URL` — URL de base du site (défaut : `https://emade3d.netlify.app`)
+
+Les variables `TELEGRAM_THREAD_*` sont optionnelles et retombent sur
+`TELEGRAM_THREAD_ID`. Sans aucun topic, les messages vont dans « General ».
 
 L'envoi est « best-effort » : si Telegram est indisponible, la commande est
 quand même enregistrée. Les mêmes variables `APP_URL` / `EMAIL_*` servent aux
@@ -165,6 +174,19 @@ des boutons pour passer aux 3 étapes suivantes du workflow, ou ouvrir le
 détails de la commande. Le webhook vérifie l'en-tête
 `X-Telegram-Bot-Api-Secret-Token` et refuse tout chat autre que
 `TELEGRAM_CHAT_ID`.
+
+#### Permissions et topics
+
+Par défaut, tout membre du groupe `TELEGRAM_CHAT_ID` peut utiliser le bot.
+Pour limiter les commandes et les boutons à de vrais administrateurs, ajoutez
+`TELEGRAM_ADMIN_IDS` avec leurs IDs numériques (récupérables via
+`@userinfobot`), séparés par des virgules. Une fois la variable définie, les
+autres membres sont ignorés et reçoivent « ⛔ Non autorisé » sur les boutons.
+
+Si le groupe utilise des **Topics**, chaque flux peut aller dans son propre
+sujet grâce à `TELEGRAM_THREAD_NEW_ORDERS`, `TELEGRAM_THREAD_STATUS`,
+`TELEGRAM_THREAD_SUMMARY` et `TELEGRAM_THREAD_ALERTS`. Les réponses aux
+commandes restent dans le topic où la commande a été envoyée.
 
 #### Résumé quotidien
 

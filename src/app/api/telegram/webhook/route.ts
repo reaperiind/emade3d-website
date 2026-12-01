@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { getAllOrders, getOrder, updateOrder } from "@/lib/orders-store";
 import { isStatusInFlow, type OrderStatus } from "@/lib/order-flows";
 import {
+  TELEGRAM_ADMIN_IDS,
   TELEGRAM_CHAT_ID,
   WEBHOOK_SECRET,
   answerCallback,
   editText,
+  isTelegramAdmin,
   sendText,
   type InlineKeyboardMarkup,
   type TelegramCallbackQuery,
@@ -32,7 +34,9 @@ const HELP = `🤖 Emade3D Bot
 /stats — Statistiques rapides
 
 Vous pouvez aussi envoyer directement un code EMD-XXXXXX.
-Les boutons sous les notifications changent le statut sans ouvrir l'admin.`;
+Les boutons sous les notifications changent le statut sans ouvrir l'admin.
+
+Accès réservé aux administrateurs configurés dans TELEGRAM_ADMIN_IDS.`;
 
 /** Only the configured chat/group may drive the bot. */
 function isAllowedChat(chatId: number | undefined): boolean {
@@ -44,6 +48,14 @@ function isAllowedChat(chatId: number | undefined): boolean {
 async function handleMessage(message: TelegramMessage): Promise<void> {
   const chatId = message.chat?.id;
   if (!isAllowedChat(chatId)) return;
+
+  // Restrict commands to the configured admins. When TELEGRAM_ADMIN_IDS is
+  // empty, isTelegramAdmin() keeps the legacy behaviour (any group member).
+  if (!isTelegramAdmin(message.from?.id)) {
+    console.warn("[telegram] ignored command from unauthorized user", message.from?.id);
+    return;
+  }
+
   const text = (message.text ?? "").trim();
   if (!text) return;
 
@@ -51,10 +63,15 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
   const command = (parts[0] ?? "").split("@")[0].toLowerCase();
   const args = parts.slice(1);
 
+  // Reply in the same forum topic the command came from, if any.
+  const threadId = message.message_thread_id;
+  const reply = (body: string, keyboard?: InlineKeyboardMarkup) =>
+    sendText(chatId!, body, keyboard, { threadId });
+
   switch (command) {
     case "/start":
     case "/help":
-      await sendText(chatId!, HELP);
+      await reply(HELP);
       return;
 
     case "/orders": {
@@ -62,7 +79,7 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
         .slice(0, 5);
       if (orders.length === 0) {
-        await sendText(chatId!, "Aucune commande pour le moment.");
+        await reply("Aucune commande pour le moment.");
         return;
       }
       const keyboard: InlineKeyboardMarkup = {
@@ -77,7 +94,7 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
         (order) =>
           `${order.code} — ${order.firstName} ${order.lastName} • ${statusLabel(order.status)}`
       );
-      await sendText(chatId!, `📋 Dernières commandes\n\n${lines.join("\n")}`, keyboard);
+      await reply(`📋 Dernières commandes\n\n${lines.join("\n")}`, keyboard);
       return;
     }
 
@@ -86,8 +103,7 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
       const orders = (await getAllOrders()).filter(
         (order) => new Date(order.createdAt).toDateString() === today
       );
-      await sendText(
-        chatId!,
+      await reply(
         orders.length === 0
           ? "Aucune commande aujourd'hui."
           : `📅 ${orders.length} commande(s) aujourd'hui :\n${orders
@@ -103,15 +119,15 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
     case "/order": {
       const code = (args[0] ?? "").toUpperCase();
       if (!code) {
-        await sendText(chatId!, "Usage : /order EMD-XXXXXX");
+        await reply("Usage : /order EMD-XXXXXX");
         return;
       }
       const order = await getOrder(code);
       if (!order) {
-        await sendText(chatId!, `❌ Commande ${code} introuvable.`);
+        await reply(`❌ Commande ${code} introuvable.`);
         return;
       }
-      await sendText(chatId!, formatOrderDetailMessage(order), orderStatusKeyboard(order));
+      await reply(formatOrderDetailMessage(order), orderStatusKeyboard(order));
       return;
     }
 
@@ -119,12 +135,12 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
       const code = (args.shift() ?? "").toUpperCase();
       const noteText = args.join(" ").trim();
       if (!code || !noteText) {
-        await sendText(chatId!, "Usage : /note EMD-XXXXXX votre texte");
+        await reply("Usage : /note EMD-XXXXXX votre texte");
         return;
       }
       const order = await getOrder(code);
       if (!order) {
-        await sendText(chatId!, `❌ Commande ${code} introuvable.`);
+        await reply(`❌ Commande ${code} introuvable.`);
         return;
       }
       const updated = await updateOrder(code, {
@@ -138,8 +154,7 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
           },
         ],
       });
-      await sendText(
-        chatId!,
+      await reply(
         `✅ Note ajoutée à ${code} (visible par le client).`,
         updated ? orderStatusKeyboard(updated) : undefined
       );
@@ -153,8 +168,7 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
       const lines = Object.entries(counts)
         .sort((a, b) => b[1] - a[1])
         .map(([status, count]) => `• ${statusLabel(status)} : ${count}`);
-      await sendText(
-        chatId!,
+      await reply(
         `📊 ${orders.length} commande(s)\n\n${lines.join("\n") || "Aucune donnée."}`
       );
       return;
@@ -164,7 +178,7 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
       if (/^EMD-[A-Z0-9]{6}$/i.test(text)) {
         const order = await getOrder(text.toUpperCase());
         if (order) {
-          await sendText(chatId!, formatOrderDetailMessage(order), orderStatusKeyboard(order));
+          await reply(formatOrderDetailMessage(order), orderStatusKeyboard(order));
         }
       }
     }
@@ -173,7 +187,7 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
 
 async function handleCallback(callback: TelegramCallbackQuery): Promise<void> {
   const chatId = callback.message?.chat?.id;
-  if (!isAllowedChat(chatId)) {
+  if (!isAllowedChat(chatId) || !isTelegramAdmin(callback.from?.id)) {
     await answerCallback(callback.id, "⛔ Non autorisé", true);
     return;
   }
@@ -219,6 +233,18 @@ async function handleCallback(callback: TelegramCallbackQuery): Promise<void> {
   await answerCallback(callback.id);
 }
 
+/** Logs a one-time warning when the bot has no explicit admin allowlist. */
+let warnedAboutAdmins = false;
+function warnIfNoAdminList(): void {
+  if (warnedAboutAdmins) return;
+  warnedAboutAdmins = true;
+  if (TELEGRAM_ADMIN_IDS.length === 0) {
+    console.warn(
+      "[telegram] TELEGRAM_ADMIN_IDS is empty: any member of TELEGRAM_CHAT_ID can use the bot"
+    );
+  }
+}
+
 export async function POST(request: Request) {
   if (request.headers.get("x-telegram-bot-api-secret-token") !== WEBHOOK_SECRET) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
@@ -232,6 +258,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    warnIfNoAdminList();
     if (update.callback_query) await handleCallback(update.callback_query);
     else if (update.message) await handleMessage(update.message);
   } catch (err) {

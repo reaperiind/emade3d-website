@@ -11,6 +11,41 @@ export const TELEGRAM_TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "";
 export const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID ?? "";
 export const TELEGRAM_THREAD_ID = process.env.TELEGRAM_THREAD_ID ?? "";
 
+/**
+ * Optional allowlist of Telegram user IDs allowed to drive the bot.
+ *
+ * When empty the bot accepts any member of TELEGRAM_CHAT_ID (legacy
+ * behaviour). Set it to restrict status changes and commands to real admins,
+ * especially when the group is not strictly private.
+ */
+export const TELEGRAM_ADMIN_IDS = (process.env.TELEGRAM_ADMIN_IDS ?? "")
+  .split(/[\s,]+/)
+  .map((value) => value.trim())
+  .filter(Boolean);
+
+/** True when this user may use the bot. Empty allowlist = everyone allowed. */
+export function isTelegramAdmin(userId: number | string | undefined): boolean {
+  if (userId == null || userId === "") return false;
+  if (TELEGRAM_ADMIN_IDS.length === 0) return true;
+  return TELEGRAM_ADMIN_IDS.includes(String(userId));
+}
+
+export type TelegramThreadKind =
+  | "default"
+  | "newOrder"
+  | "status"
+  | "summary"
+  | "alert";
+
+/** Optional per-category topics; each falls back to TELEGRAM_THREAD_ID. */
+const THREAD_BY_KIND: Record<Exclude<TelegramThreadKind, "default">, string> = {
+  newOrder: process.env.TELEGRAM_THREAD_NEW_ORDERS ?? "",
+  status: process.env.TELEGRAM_THREAD_STATUS ?? "",
+  summary: process.env.TELEGRAM_THREAD_SUMMARY ?? "",
+  alert: process.env.TELEGRAM_THREAD_ALERTS ?? "",
+};
+
+
 const APP_URL = (process.env.APP_URL ?? "https://emade3d.netlify.app").replace(
   /\/+(fr|en|ar)?\/?$/,
   ""
@@ -65,6 +100,8 @@ export interface TelegramMessage {
   from?: TelegramUser;
   text?: string;
   date?: number;
+  /** Present when the message belongs to a forum topic. */
+  message_thread_id?: number;
 }
 
 export interface TelegramCallbackQuery {
@@ -115,24 +152,47 @@ export function webhookUrl(): string {
   return `${APP_URL}/api/telegram/webhook`;
 }
 
-export function webhookThreadField(): Record<string, number> {
-  const threadId = Number(TELEGRAM_THREAD_ID);
-  return TELEGRAM_THREAD_ID && Number.isFinite(threadId)
+/**
+ * Resolves the forum topic for a message.
+ *
+ * Priority: explicit thread (reply in the same topic as the incoming message)
+ * → category env var → TELEGRAM_THREAD_ID default.
+ */
+export function threadFieldFor(
+  kind: TelegramThreadKind = "default",
+  explicitThreadId?: number
+): Record<string, number> {
+  const raw =
+    explicitThreadId != null
+      ? String(explicitThreadId)
+      : kind === "default"
+        ? TELEGRAM_THREAD_ID
+        : THREAD_BY_KIND[kind] || TELEGRAM_THREAD_ID;
+  const threadId = Number(raw);
+  return raw && Number.isFinite(threadId) && threadId > 0
     ? { message_thread_id: threadId }
     : {};
+}
+
+export interface SendTextOptions {
+  /** Reply in this specific forum topic (e.g. the incoming message's topic). */
+  threadId?: number;
+  /** Category used to pick a configured topic when threadId is absent. */
+  kind?: TelegramThreadKind;
 }
 
 /** Sends a text message, optionally with an inline keyboard. */
 export async function sendText(
   chatId: number | string,
   text: string,
-  keyboard?: InlineKeyboardMarkup
+  keyboard?: InlineKeyboardMarkup,
+  options: SendTextOptions = {}
 ): Promise<void> {
   await telegramApi("sendMessage", {
     chat_id: chatId,
     text,
     disable_web_page_preview: true,
-    ...webhookThreadField(),
+    ...threadFieldFor(options.kind ?? "default", options.threadId),
     ...(keyboard ? { reply_markup: keyboard } : {}),
   });
 }

@@ -23,7 +23,12 @@
 # Telegram notifications (optional, best-effort):
 #   TELEGRAM_BOT_TOKEN=  token from @BotFather
 #   TELEGRAM_CHAT_ID=    destination chat/group id
-#   TELEGRAM_THREAD_ID=  optional topic id inside a group
+#   TELEGRAM_ADMIN_IDS=  optional comma-separated user ids allowed to use the bot
+#   TELEGRAM_THREAD_ID=  optional default topic id inside a group
+#   TELEGRAM_THREAD_NEW_ORDERS=  optional topic for new orders
+#   TELEGRAM_THREAD_STATUS=      optional topic for status changes
+#   TELEGRAM_THREAD_SUMMARY=     optional topic for the daily summary
+#   TELEGRAM_THREAD_ALERTS=      optional topic for operational alerts
 # Then use Admin → Dashboard → "Configurer le bot" once after deploy.
 #
 # Daily summary: the scheduled function in netlify/functions/daily-summary.mts

@@ -43,7 +43,7 @@ async function handle(request: Request): Promise<Response> {
   try {
     const orders = await getAllOrders();
     const text = formatDailySummary(orders);
-    await sendText(TELEGRAM_CHAT_ID, text);
+    await sendText(TELEGRAM_CHAT_ID, text, undefined, { kind: "summary" });
     console.log("[telegram] daily summary sent", { orders: orders.length });
     return NextResponse.json({ ok: true, orders: orders.length });
   } catch (err) {
