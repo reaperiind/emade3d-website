@@ -168,6 +168,7 @@ Commandes disponibles dans le chat autorisé (`TELEGRAM_CHAT_ID`) :
 - `/order EMD-XXXXXX` — détails d'une commande
 - `/note EMD-XXXXXX texte` — ajoute une note visible par le client
 - `/stats` — statistiques rapides
+- `/id` — affiche les IDs du chat, du topic et de l'utilisateur
 
 Les notifications de nouvelle commande et de changement de statut contiennent
 des boutons pour passer aux 3 étapes suivantes du workflow, ou ouvrir le
@@ -179,13 +180,15 @@ détails de la commande. Le webhook vérifie l'en-tête
 
 Par défaut, tout membre du groupe `TELEGRAM_CHAT_ID` peut utiliser le bot.
 Pour limiter les commandes et les boutons à de vrais administrateurs, ajoutez
-`TELEGRAM_ADMIN_IDS` avec leurs IDs numériques (récupérables via
-`@userinfobot`), séparés par des virgules. Une fois la variable définie, les
-autres membres sont ignorés et reçoivent « ⛔ Non autorisé » sur les boutons.
+`TELEGRAM_ADMIN_IDS` avec leurs IDs numériques, séparés par des virgules.
+Le plus simple est d'envoyer `/id` dans le groupe : le bot répond avec l'ID du
+chat, du topic et de l'utilisateur. Une fois la variable définie, les autres
+membres sont ignorés et reçoivent « ⛔ Non autorisé » sur les boutons.
 
 Si le groupe utilise des **Topics**, chaque flux peut aller dans son propre
 sujet grâce à `TELEGRAM_THREAD_NEW_ORDERS`, `TELEGRAM_THREAD_STATUS`,
-`TELEGRAM_THREAD_SUMMARY` et `TELEGRAM_THREAD_ALERTS`. Les réponses aux
+`TELEGRAM_THREAD_SUMMARY` et `TELEGRAM_THREAD_ALERTS`. Envoyez `/id` depuis le
+topic concerné pour obtenir son `message_thread_id`. Les réponses aux
 commandes restent dans le topic où la commande a été envoyée.
 
 #### Résumé quotidien

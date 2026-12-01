@@ -234,6 +234,7 @@ const BOT_COMMANDS = [
   { command: "order", description: "Détails: /order EMD-XXXXXX" },
   { command: "note", description: "Ajouter une note: /note CODE texte" },
   { command: "stats", description: "Statistiques rapides" },
+  { command: "id", description: "Afficher les IDs chat/topic/utilisateur" },
 ];
 
 /** Registers the webhook, secret token and command menu. Call once after deploy. */

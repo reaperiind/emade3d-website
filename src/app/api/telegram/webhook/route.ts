@@ -32,6 +32,7 @@ const HELP = `🤖 Emade3D Bot
 /order EMD-XXXXXX — Détails d'une commande
 /note EMD-XXXXXX texte — Ajouter une note visible par le client
 /stats — Statistiques rapides
+/id — Afficher les IDs du chat, du topic et de l'utilisateur
 
 Vous pouvez aussi envoyer directement un code EMD-XXXXXX.
 Les boutons sous les notifications changent le statut sans ouvrir l'admin.
@@ -170,6 +171,21 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
         .map(([status, count]) => `• ${statusLabel(status)} : ${count}`);
       await reply(
         `📊 ${orders.length} commande(s)\n\n${lines.join("\n") || "Aucune donnée."}`
+      );
+      return;
+    }
+
+    case "/id": {
+      await reply(
+        [
+          "🆔 Identifiants Telegram",
+          "",
+          `Chat : ${chatId}`,
+          `Topic : ${threadId ?? "aucun (General)"}`,
+          `Utilisateur : ${message.from?.id ?? "—"}`,
+          "",
+          "Utilisez ces valeurs pour TELEGRAM_CHAT_ID, TELEGRAM_THREAD_* et TELEGRAM_ADMIN_IDS.",
+        ].join("\n")
       );
       return;
     }
