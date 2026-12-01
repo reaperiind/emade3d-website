@@ -25,8 +25,12 @@
 #   TELEGRAM_CHAT_ID=    destination chat/group id
 #   TELEGRAM_THREAD_ID=  optional topic id inside a group
 # Then use Admin → Dashboard → "Configurer le bot" once after deploy.
+#
+# Daily summary: the scheduled function in netlify/functions/daily-summary.mts
+# runs every day at 08:00 UTC (09:00 Algiers) and posts the day's figures to
+# the Telegram chat. No extra environment variable is required.
 [functions]
-  directory = ".netlify/functions-internal"
+  directory = "netlify/functions"
 
 # Keep the old "Demander un devis" page working after the rename.
 [[redirects]]

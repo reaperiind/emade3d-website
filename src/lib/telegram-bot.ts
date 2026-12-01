@@ -26,6 +26,16 @@ export const WEBHOOK_SECRET = createHash("sha256")
   .digest("hex")
   .slice(0, 32);
 
+/**
+ * Secret used by the Netlify scheduled function to call the daily-summary
+ * route. Derived from the same token, so no extra environment variable or
+ * shared secret has to be configured.
+ */
+export const CRON_SECRET = createHash("sha256")
+  .update(`${TELEGRAM_TOKEN || "emade3d-missing-token"}:cron`)
+  .digest("hex")
+  .slice(0, 32);
+
 export interface InlineKeyboardButton {
   text: string;
   callback_data?: string;

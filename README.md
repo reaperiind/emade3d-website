@@ -166,6 +166,24 @@ détails de la commande. Le webhook vérifie l'en-tête
 `X-Telegram-Bot-Api-Secret-Token` et refuse tout chat autre que
 `TELEGRAM_CHAT_ID`.
 
+#### Résumé quotidien
+
+La fonction planifiée `netlify/functions/daily-summary.mts` envoie chaque jour
+à **09:00 (heure d'Alger)** un récapitulatif dans le chat Telegram :
+
+- nouvelles commandes du jour (avec codes et clients) ;
+- commandes en production / conception ;
+- commandes prêtes à livrer ;
+- commandes livrées aujourd'hui ;
+- commandes sans mise à jour depuis plus de 24 h ;
+- chiffre d'affaires livré aujourd'hui.
+
+Elle appelle la route protégée `/api/telegram/daily-summary` avec un secret
+dérivé du token du bot : aucune variable d'environnement supplémentaire n'est
+nécessaire. Le planning se trouve dans l'export `config` du fichier de la
+fonction (`0 8 * * *` en UTC). Un administrateur connecté peut aussi déclencher
+le résumé manuellement en appelant cette route.
+
 ## Zone « contact » / formulaire
 
 Le formulaire de contact fonctionne **sans backend** : il prépare un e-mail

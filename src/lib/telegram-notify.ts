@@ -245,3 +245,98 @@ export async function notifyProductOrderTelegram(
 ): Promise<void> {
   await sendTelegramMessage(formatProductOrderTelegramMessage(order, product));
 }
+
+const ALGIERS_TIMEZONE = "Africa/Algiers";
+
+/** Calendar day (YYYY-MM-DD) in the business timezone, not the server's. */
+function dayKey(value: string | Date): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: ALGIERS_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+/**
+ * Daily summary sent by the Netlify scheduled function at 09:00 (Algiers).
+ * Counts are computed from the same order records the admin sees.
+ */
+export function formatDailySummary(orders: Order[], now = new Date()): string {
+  const today = dayKey(now);
+  const staleAfterMs = 24 * 60 * 60 * 1000;
+
+  const newToday = orders
+    .filter((order) => dayKey(order.createdAt) === today)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const active = orders.filter(
+    (order) => order.status !== "DELIVERED" && order.status !== "CLOSED"
+  );
+  const inProgress = active.filter((order) =>
+    ["IN_PRODUCTION", "IN_DESIGN", "DESIGN_APPROVAL", "QUALITY_CHECK"].includes(
+      order.status
+    )
+  );
+  const ready = orders.filter((order) => order.status === "READY");
+
+  const deliveredToday = orders.filter((order) => {
+    if (order.status !== "DELIVERED") return false;
+    const delivered = [...order.history]
+      .reverse()
+      .find((entry) => entry.status === "DELIVERED");
+    return delivered ? dayKey(delivered.at) === today : false;
+  });
+
+  const stale = active.filter((order) => {
+    const last = order.history[order.history.length - 1]?.at ?? order.createdAt;
+    const timestamp = new Date(last).getTime();
+    return Number.isFinite(timestamp) && now.getTime() - timestamp > staleAfterMs;
+  });
+
+  const currency =
+    orders.find((order) => typeof order.price === "number")?.currency ?? "DA";
+  const revenue = deliveredToday.reduce(
+    (sum, order) => sum + (typeof order.price === "number" ? order.price : 0),
+    0
+  );
+
+  const dateLabel = now.toLocaleDateString("fr-FR", {
+    timeZone: ALGIERS_TIMEZONE,
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+
+  const lines = [
+    `📊 Résumé du jour — ${dateLabel}`,
+    "",
+    `🆕 Nouvelles commandes : ${newToday.length}`,
+  ];
+
+  for (const order of newToday.slice(0, 5)) {
+    lines.push(
+      `• ${order.code} — ${order.firstName} ${order.lastName} (${SERVICE_LABELS[order.serviceType] ?? order.serviceType})`
+    );
+  }
+  if (newToday.length > 5) lines.push(`… et ${newToday.length - 5} autre(s)`);
+
+  lines.push(
+    "",
+    `🖨️ En production / conception : ${inProgress.length}`,
+    `📦 Prêtes à livrer : ${ready.length}`,
+    `🚚 Livrées aujourd'hui : ${deliveredToday.length}`,
+    `⏰ Sans mise à jour depuis 24 h : ${stale.length}`,
+    `💰 CA livré aujourd'hui : ${revenue.toLocaleString("fr-FR")} ${currency}`
+  );
+
+  if (orders.length === 0) {
+    lines.push("", "Aucune commande enregistrée pour le moment.");
+  }
+
+  lines.push("", `Admin : ${ADMIN_URL}`);
+  return lines.join("\n");
+}
