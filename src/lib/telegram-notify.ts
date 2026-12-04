@@ -184,7 +184,15 @@ export function formatOrderDetailMessage(order: Order): string {
     `Mise à jour : ${formatDate(last?.at)}`,
   ];
   if (typeof order.price === "number") {
-    lines.push(`Prix : ${order.price.toLocaleString("fr-FR")} ${order.currency ?? ""}`.trim());
+    const currency = order.currency ?? "";
+    const fmt = (n: number) => n.toLocaleString("fr-FR");
+    lines.push(`Prix : ${fmt(order.price)} ${currency}`.trim());
+    const isCourier = order.delivery?.method === "courier";
+    const fee = order.delivery?.fee;
+    if (isCourier && typeof fee === "number" && Number.isFinite(fee) && fee > 0) {
+      lines.push(`Frais de livraison : ${fmt(fee)} ${currency}`.trim());
+      lines.push(`Total : ${fmt(order.price + fee)} ${currency}`.trim());
+    }
   }
   if (order.expectedDelivery) {
     lines.push(`Livraison prévue : ${order.expectedDelivery}`);
