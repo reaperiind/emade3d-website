@@ -51,40 +51,60 @@ export function waLink(phone: string | undefined, text: string): string {
 type Templates = Record<WaLocale, string>;
 
 const GREETINGS: Templates = {
-  ar: "مرحباً",
-  fr: "Bonjour",
-  en: "Hello",
+  ar: "👋 مرحباً",
+  fr: "👋 Bonjour",
+  en: "👋 Hello",
 };
 
 const STATUS_INTRO: Templates = {
-  ar: "تحديث بخصوص طلبكم",
-  fr: "Mise à jour concernant votre commande",
-  en: "Update about your order",
+  ar: "📦 تحديث بخصوص طلبكم",
+  fr: "📦 Mise à jour concernant votre commande",
+  en: "📦 Update about your order",
 };
 
 const TRACK_LABEL: Templates = {
-  ar: "تابعوا طلبكم هنا: ",
-  fr: "Suivez votre commande ici : ",
-  en: "Track your order here: ",
+  ar: "🔗 تابعوا طلبكم هنا:",
+  fr: "🔗 Suivez votre commande ici :",
+  en: "🔗 Track your order here:",
 };
 
 const PRICE_LABEL: Templates = {
-  ar: "السعر المعروض",
-  fr: "Prix proposé",
-  en: "Quoted price",
+  ar: "💰 السعر المعروض",
+  fr: "💰 Prix proposé",
+  en: "💰 Quoted price",
 };
 
 const SERVICE_LABEL: Templates = {
-  ar: "الخدمة",
-  fr: "Service",
-  en: "Service",
+  ar: "🛠️ الخدمة",
+  fr: "🛠️ Service",
+  en: "🛠️ Service",
 };
 
 const DATE_LABEL: Templates = {
-  ar: "التاريخ المطلوب",
-  fr: "Date souhaitée",
-  en: "Requested date",
+  ar: "📅 التاريخ المطلوب",
+  fr: "📅 Date souhaitée",
+  en: "📅 Requested date",
 };
+
+const SIGNATURE = "— Emade3D 🖨️";
+
+/** Small emoji that matches the order status. */
+const STATUS_ICONS: Record<string, string> = {
+  SUBMITTED: "📥",
+  UNDER_REVIEW: "🔍",
+  QUOTE_SENT: "🧾",
+  QUOTE_DECLINED: "🙏",
+  CONFIRMED: "✅",
+  IN_DESIGN: "✏️",
+  DESIGN_APPROVAL: "🎨",
+  IN_PRODUCTION: "🖨️",
+  QUALITY_CHECK: "🔎",
+  READY: "🎉",
+  DELIVERED: "🚚",
+  CLOSED: "🔒",
+};
+
+const FALLBACK_ICON = "🔔";
 
 const SERVICES: Record<string, Templates> = {
   IMPRESSION_3D: {
@@ -208,15 +228,16 @@ export function waStatusMessage(
   const name = `${order.firstName} ${order.lastName}`.trim();
   const statusText =
     STATUS_TEXTS[order.status]?.[locale] ?? FALLBACK_TEXT[locale];
+  const icon = STATUS_ICONS[order.status] ?? FALLBACK_ICON;
 
   return [
     `${GREETINGS[locale]} ${name},`,
-    `${STATUS_INTRO[locale]} ${order.code} : ${statusText}`,
-    [serviceText(order, locale), dateText(order, locale)]
+    `${STATUS_INTRO[locale]} ${order.code}\n${icon} ${statusText}`,
+    [serviceText(order, locale), dateText(order, locale), priceText(order, locale)]
       .filter(Boolean)
       .join("\n"),
-    priceText(order, locale),
-    `${TRACK_LABEL[locale]}${trackingUrl(order, locale, baseUrl)}`,
+    `${TRACK_LABEL[locale]}\n${trackingUrl(order, locale, baseUrl)}`,
+    SIGNATURE,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -235,10 +256,10 @@ export function waWelcomeMessage(
     .join("\n");
 
   if (locale === "ar") {
-    return `مرحباً ${name}،\nشكراً لطلبكم من Emade3D. تم تسجيل طلبكم برقم ${order.code}.\n${details}\nتابعوا حالته في أي وقت هنا: ${link}`;
+    return `👋 مرحباً ${name}،\n\n🎉 شكراً لطلبكم من Emade3D. تم تسجيل طلبكم برقم 📦 ${order.code}.\n${details}\n\n🔗 تابعوا حالة طلبكم في أي وقت:\n${link}\n\n${SIGNATURE}`;
   }
   if (locale === "en") {
-    return `Hello ${name},\nThank you for your order from Emade3D. Your order ${order.code} has been recorded.\n${details}\nTrack its progress anytime here: ${link}`;
+    return `👋 Hello ${name},\n\n🎉 Thank you for your order from Emade3D. Your order 📦 ${order.code} has been recorded.\n${details}\n\n🔗 Track its progress anytime here:\n${link}\n\n${SIGNATURE}`;
   }
-  return `Bonjour ${name},\nMerci pour votre commande chez Emade3D. Votre commande ${order.code} est enregistrée.\n${details}\nSuivez son état à tout moment ici : ${link}`;
+  return `👋 Bonjour ${name},\n\n🎉 Merci pour votre commande chez Emade3D. Votre commande 📦 ${order.code} est enregistrée.\n${details}\n\n🔗 Suivez son état à tout moment ici :\n${link}\n\n${SIGNATURE}`;
 }
