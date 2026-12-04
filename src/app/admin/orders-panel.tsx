@@ -614,6 +614,9 @@ function OrderDetailsDrawer({
   const [feeDraft, setFeeDraft] = useState<string>(() =>
     String(order.delivery?.fee ?? 0)
   );
+  const [deliveryDateDraft, setDeliveryDateDraft] = useState<string>(
+    () => order.expectedDelivery ?? ""
+  );
   const [statusDraft, setStatusDraft] = useState<OrderStatus>(order.status);
   const [progressNotesDraft, setProgressNotesDraft] = useState<ProgressNote[]>(() => (order.progressNotes ?? []).slice());
   const [savedFlash, setSavedFlash] = useState(false);
@@ -659,15 +662,25 @@ function OrderDetailsDrawer({
     setProgressNotesDraft((order.progressNotes ?? []).slice());
   }, [order.progressNotes]);
 
-  const hasUnsaved =
+  useEffect(() => {
+    setDeliveryDateDraft(order.expectedDelivery ?? "");
+  }, [order.expectedDelivery]);
+
+  const priceChanged =
     priceDraft.trim() === ""
       ? order.price != null
-      : Number(priceDraft) !== order.price ||
-        String(order.delivery?.fee ?? 0) !== feeDraft ||
-        statusDraft !== order.status ||
-        JSON.stringify(progressNotesDraft) !== JSON.stringify(
-          Object.fromEntries((order.progressNotes ?? []).map((n) => [n.status, n.text]))
-        );
+      : Number(priceDraft) !== order.price;
+  const notesChangedDraft =
+    JSON.stringify(progressNotesDraft.map((n) => [n.id, n.status, n.text])) !==
+    JSON.stringify(
+      (order.progressNotes ?? []).map((n) => [n.id, n.status, n.text])
+    );
+  const hasUnsaved =
+    priceChanged ||
+    String(order.delivery?.fee ?? 0) !== feeDraft ||
+    deliveryDateDraft !== (order.expectedDelivery ?? "") ||
+    statusDraft !== order.status ||
+    notesChangedDraft;
 
   async function saveOrder() {
     const body: Record<string, unknown> = {};
@@ -681,6 +694,12 @@ function OrderDetailsDrawer({
     const priceValue = priceDraft.trim() === "" ? null : Number(priceDraft);
     if (priceValue !== order.price) {
       body.price = priceValue !== null && Number.isFinite(priceValue) && priceValue > 0 ? priceValue : null;
+      hasChanges = true;
+    }
+    // Expected delivery date (admin only)
+    const deliveryDate = deliveryDateDraft.trim();
+    if (deliveryDate !== (order.expectedDelivery ?? "")) {
+      body.expectedDelivery = deliveryDate;
       hasChanges = true;
     }
     // Delivery fee (for courier orders)
@@ -730,6 +749,7 @@ function OrderDetailsDrawer({
         if (updated.status) setStatusDraft(updated.status);
         if (updated.price !== undefined) setPriceDraft(updated.price == null ? "" : String(updated.price));
         if (updated.delivery?.fee !== undefined) setFeeDraft(String(updated.delivery.fee));
+        setDeliveryDateDraft(updated.expectedDelivery ?? "");
         if (updated.progressNotes !== undefined) {
           setProgressNotesDraft((updated.progressNotes ?? []).slice());
         }
@@ -806,7 +826,11 @@ function OrderDetailsDrawer({
               <p className="mt-0.5 text-xs text-dzb-muted">
                 {new Date(order.createdAt).toLocaleString("fr-FR")} ·{" "}
                 {order.serviceType.replace(/_/g, " ")}
-                {order.orderDate ? ` · ${order.orderDate}` : ""}
+                {order.expectedDelivery
+                  ? ` · Livraison prévue ${order.expectedDelivery}`
+                  : order.orderDate
+                    ? ` · ${order.orderDate}`
+                    : ""}
               </p>
             </div>
             <button
@@ -927,6 +951,17 @@ function OrderDetailsDrawer({
                   </p>
                 </div>
               )}
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-dzb-muted">
+                  Date de livraison prévue
+                </label>
+                <input
+                  type="date"
+                  value={deliveryDateDraft}
+                  onChange={(e) => setDeliveryDateDraft(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
 </div>
 
             {order.delivery && (

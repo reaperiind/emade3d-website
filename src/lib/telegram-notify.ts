@@ -156,7 +156,9 @@ export function formatOrderTelegramMessage(order: Order): string {
     `Téléphone : ${order.phone}`,
     `Service : ${SERVICE_LABELS[order.serviceType] ?? order.serviceType}`,
   ];
-  if (order.orderDate) lines.push(`Date souhaitée : ${order.orderDate}`);
+  if (order.expectedDelivery) {
+    lines.push(`Livraison prévue : ${order.expectedDelivery}`);
+  }
   lines.push(`Livraison : ${deliveryLabel(order.delivery)}`);
   if (order.files?.length) lines.push(`Fichiers joints : ${order.files.length}`);
   lines.push("", "Description :", clip(order.description, 300), "");
@@ -183,6 +185,9 @@ export function formatOrderDetailMessage(order: Order): string {
   ];
   if (typeof order.price === "number") {
     lines.push(`Prix : ${order.price.toLocaleString("fr-FR")} ${order.currency ?? ""}`.trim());
+  }
+  if (order.expectedDelivery) {
+    lines.push(`Livraison prévue : ${order.expectedDelivery}`);
   }
   if (notes.length > 0) {
     lines.push("", "Notes :");

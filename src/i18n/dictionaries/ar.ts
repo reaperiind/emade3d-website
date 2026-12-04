@@ -176,7 +176,6 @@ const ar: Dictionary = {
     firstName: "الاسم",
     lastName: "اللقب",
     phone: "الهاتف",
-    orderDate: "تاريخ الطلب",
     serviceType: "نوع الخدمة",
     servicePlaceholder: "اختر خدمة",
     services: {
@@ -256,6 +255,7 @@ const ar: Dictionary = {
     phone: "الهاتف",
     service: "الخدمة",
     date: "التاريخ",
+    expectedDelivery: "تاريخ التسليم المتوقع",
     statusLabel: "الحالة",
     statuses: {
       SUBMITTED: "طلب مستلم",

@@ -29,6 +29,9 @@ export interface Order {
   firstName: string;
   lastName: string;
   phone: string;
+  /** Delivery date chosen by the workshop (admin only), ISO YYYY-MM-DD. */
+  expectedDelivery?: string;
+  /** @deprecated Legacy date entered by the customer before the field removal. */
   orderDate?: string;
   description: string;
   locale: string;
@@ -163,6 +166,8 @@ export interface OrderPatch {
   history?: HistoryEntry[];
   price?: number | null;
   currency?: string;
+  /** Delivery date chosen by the admin (ISO YYYY-MM-DD); null clears it. */
+  expectedDelivery?: string | null;
   delivery?: DeliveryInfo;
   shipment?: ShipmentInfo | null;
   /** Attached design files (admin may add/remove them). */
@@ -202,6 +207,9 @@ export async function updateOrder(
   }
   if (patch.price !== undefined) updated.price = patch.price;
   if (patch.currency !== undefined) updated.currency = patch.currency;
+  if (patch.expectedDelivery !== undefined) {
+    updated.expectedDelivery = patch.expectedDelivery ?? undefined;
+  }
   if (patch.delivery) updated.delivery = patch.delivery;
   if (patch.files !== undefined) updated.files = patch.files;
   if (patch.shipment !== undefined) {

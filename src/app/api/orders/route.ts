@@ -95,7 +95,7 @@ export async function POST(request: Request) {
   const lastName = clean(payload.lastName, 60);
   const phone = clean(payload.phone, 30);
   const description = clean(payload.description, 2000);
-  const orderDate = clean(payload.orderDate, 10);
+  const orderDate = clean(payload.orderDate, 10) || undefined;
   const locale = clean(payload.locale, 5) || "fr";
   const serviceType = clean(payload.serviceType, 40);
 

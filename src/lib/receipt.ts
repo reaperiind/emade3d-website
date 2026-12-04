@@ -6,6 +6,12 @@ import type { Order } from "@/lib/orders-store";
 const ACCENT = "#FF5A1F";
 const INK = "#0B0E14";
 
+/** YYYY-MM-DD → DD/MM/YYYY (leaves any other format untouched). */
+function formatDeliveryDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
+}
+
 /**
  * Draws a receipt (visa / bon de commande) to a canvas and downloads it as a
  * PNG. Uses the native Canvas API so no extra dependency is required.
@@ -15,7 +21,9 @@ export function downloadOrderReceipt(order: Order, siteName?: string) {
     ["Client", `${order.firstName} ${order.lastName}`],
     ["Téléphone", order.phone],
     ["Service", order.serviceType.replace(/_/g, " ")],
-    ["Date", order.orderDate ?? new Date(order.createdAt).toLocaleDateString("fr-FR")],
+    order.expectedDelivery
+      ? ["Livraison prévue", formatDeliveryDate(order.expectedDelivery)]
+      : ["Date", order.orderDate || new Date(order.createdAt).toLocaleDateString("fr-FR")],
     ["Référence", new Date(order.createdAt).toLocaleString("fr-FR")],
   ];
   if (typeof order.price === "number" && Number.isFinite(order.price)) {

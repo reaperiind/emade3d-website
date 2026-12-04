@@ -66,6 +66,17 @@ export async function PATCH(request: Request, { params }: Ctx) {
     patch.currency = settings.currency;
   }
 
+  if (body.expectedDelivery !== undefined) {
+    const value = typeof body.expectedDelivery === "string" ? body.expectedDelivery.trim() : "";
+    if (!value) {
+      patch.expectedDelivery = null;
+    } else if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      patch.expectedDelivery = value;
+    } else {
+      return NextResponse.json({ error: "invalid_delivery_date" }, { status: 400 });
+    }
+  }
+
   // Full history replacement (used by the admin to edit timestamps). The
   // current status is derived from the last entry.
   if (Array.isArray(body.history)) {

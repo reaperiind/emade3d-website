@@ -129,6 +129,11 @@ export function TrackForm() {
     ? SERVICE_MAP[order.serviceType] ?? order.serviceType.replace(/_/g, " ")
     : "";
 
+  const deliveryDateValue = order?.expectedDelivery
+    ? order.expectedDelivery.split("-").reverse().join("/")
+    : order?.orderDate ||
+      (order ? new Date(order.createdAt).toLocaleDateString() : "");
+
   if (order) {
     const delivery = order.delivery;
     const deliveryFee = delivery?.fee ?? 0;
@@ -252,7 +257,10 @@ export function TrackForm() {
             [track.client, `${order.firstName} ${order.lastName}`],
             [track.phone, order.phone],
             [track.service, serviceLabel],
-            [track.date, order.orderDate ?? new Date(order.createdAt).toLocaleDateString()],
+            [
+              order.expectedDelivery ? track.expectedDelivery : track.date,
+              deliveryDateValue,
+            ],
           ]
             .filter(([, v]) => v && v !== "—")
             .map(([label, value]) => (

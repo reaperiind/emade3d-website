@@ -178,7 +178,6 @@ const en: Dictionary = {
     firstName: "First name",
     lastName: "Last name",
     phone: "Phone",
-    orderDate: "Order date",
     serviceType: "Service type",
     servicePlaceholder: "Choose a service",
     services: {
@@ -261,6 +260,7 @@ const en: Dictionary = {
     phone: "Phone",
     service: "Service",
     date: "Date",
+    expectedDelivery: "Expected delivery",
     statusLabel: "Status",
     statuses: {
       SUBMITTED: "Order received",

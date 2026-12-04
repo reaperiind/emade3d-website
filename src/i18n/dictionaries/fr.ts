@@ -176,7 +176,6 @@ const fr = {
     firstName: "Prénom",
     lastName: "Nom",
     phone: "Téléphone",
-    orderDate: "Date de la commande",
     serviceType: "Type de service",
     servicePlaceholder: "Choisissez un service",
     services: {
@@ -262,6 +261,7 @@ const fr = {
     phone: "Téléphone",
     service: "Service",
     date: "Date",
+    expectedDelivery: "Livraison prévue",
     statusLabel: "Statut",
     statuses: {
       SUBMITTED: "Commande reçue",

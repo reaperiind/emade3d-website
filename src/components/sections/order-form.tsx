@@ -228,7 +228,6 @@ export function OrderForm() {
           firstName: value("firstName"),
           lastName: value("lastName"),
           phone: value("phone"),
-          orderDate: value("orderDate"),
           serviceType: value("serviceType"),
           description: value("description"),
           locale,
@@ -253,7 +252,6 @@ export function OrderForm() {
         firstName: value("firstName"),
         lastName: value("lastName"),
         phone: value("phone"),
-        orderDate: value("orderDate"),
         serviceType: value("serviceType"),
         description: value("description"),
         locale,
@@ -352,7 +350,6 @@ export function OrderForm() {
             [q.lastName, `${sent.firstName} ${sent.lastName}`],
             [q.phone, sent.phone],
             [q.serviceType, serviceLabel],
-            [q.orderDate, sent.orderDate ?? "—"],
             [
               q.delivery,
               sent.delivery?.method === "courier"
@@ -460,22 +457,7 @@ export function OrderForm() {
           />
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="of-orderDate"
-              className="mb-1.5 block text-sm font-medium text-steel-300"
-            >
-              {q.orderDate}
-            </label>
-            <input
-              id="of-orderDate"
-              name="orderDate"
-              type="date"
-              defaultValue={new Date().toISOString().split("T")[0]}
-              className={inputClass}
-            />
-          </div>
+        <div className="grid gap-5">
           <div>
             <label
               htmlFor="of-serviceType"

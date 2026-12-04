@@ -43,6 +43,12 @@ function deliveryLabel(order: Order): string {
   return `Bureau du coursier${d.wilayaId != null ? ` — wilaya ${d.wilayaId}` : ""}`;
 }
 
+/** YYYY-MM-DD → DD/MM/YYYY (leaves any other format untouched). */
+function formatDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
+}
+
 /** Escapes HTML-special characters from user-provided content. */
 function esc(value: string | undefined): string {
   return String(value ?? "")
@@ -60,7 +66,9 @@ export function formatOrderText(order: Order): string {
     `Code de suivi : ${order.code}`,
     `Service : ${SERVICE_LABELS[order.serviceType] ?? order.serviceType}`,
   ];
-  if (order.orderDate) lines.push(`Date de la commande : ${order.orderDate}`);
+  if (order.expectedDelivery) {
+    lines.push(`Livraison prévue : ${formatDate(order.expectedDelivery)}`);
+  }
   lines.push(`Livraison : ${deliveryLabel(order)}`);
   if (order.files?.length) {
     lines.push(
@@ -89,7 +97,12 @@ function buildDetails(order: Order): DetailRow[] {
     { label: "Code de suivi", value: order.code },
     { label: "Service", value: serviceLabel },
   ];
-  if (order.orderDate) rows.push({ label: "Date de la commande", value: order.orderDate });
+  if (order.expectedDelivery) {
+    rows.push({
+      label: "Livraison prévue",
+      value: formatDate(order.expectedDelivery),
+    });
+  }
   rows.push({ label: "Livraison", value: deliveryLabel(order) });
   if (order.files?.length) {
     rows.push({

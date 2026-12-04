@@ -81,9 +81,15 @@ const SERVICE_LABEL: Templates = {
 };
 
 const DATE_LABEL: Templates = {
-  ar: "📅 التاريخ المطلوب",
-  fr: "📅 Date souhaitée",
-  en: "📅 Requested date",
+  ar: "📅 تاريخ التسليم المتوقع",
+  fr: "📅 Date de livraison prévue",
+  en: "📅 Expected delivery date",
+};
+
+const NOTE_LABEL: Templates = {
+  ar: "📝 ملاحظة",
+  fr: "📝 Note",
+  en: "📝 Note",
 };
 
 const SIGNATURE = "— Emade3D 🖨️";
@@ -215,8 +221,23 @@ function serviceText(order: Order, locale: WaLocale): string {
 }
 
 function dateText(order: Order, locale: WaLocale): string {
-  if (!order.orderDate) return "";
-  return `${DATE_LABEL[locale]} : ${order.orderDate}`;
+  if (!order.expectedDelivery) return "";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(order.expectedDelivery);
+  const value = match
+    ? `${match[3]}/${match[2]}/${match[1]}`
+    : order.expectedDelivery;
+  return `${DATE_LABEL[locale]} : ${value}`;
+}
+
+function noteText(order: Order, locale: WaLocale): string {
+  // Prefer the note attached to the current status; fall back to the general
+  // admin note. Both are already visible to the customer on the tracking page.
+  const statusNote = (order.progressNotes ?? [])
+    .filter((note) => note.status === order.status)
+    .slice(-1)[0];
+  const text = statusNote?.text?.trim() || order.adminNotes?.trim();
+  if (!text) return "";
+  return `${NOTE_LABEL[locale]} : ${text}`;
 }
 
 /** Message sent by an admin when an order's status changes. */
@@ -236,6 +257,7 @@ export function waStatusMessage(
     [serviceText(order, locale), dateText(order, locale), priceText(order, locale)]
       .filter(Boolean)
       .join("\n"),
+    noteText(order, locale),
     `${TRACK_LABEL[locale]}\n${trackingUrl(order, locale, baseUrl)}`,
     SIGNATURE,
   ]
