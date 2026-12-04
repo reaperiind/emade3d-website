@@ -171,6 +171,9 @@ Commandes disponibles dans le chat autorisé (`TELEGRAM_CHAT_ID`) :
 - `/late [heures]` — commandes sans mise à jour (48 h par défaut)
 - `/note EMD-XXXXXX texte` — ajoute une note visible par le client
 - `/stats` — statistiques rapides
+- `/topics` — état du routage des sujets (Topics)
+- `/topic <flux>` — lie le topic courant à un flux (neworders, status, summary,
+  alerts) sans redéploiement
 - `/id` — affiche les IDs du chat, du topic et de l'utilisateur (fonctionne dans
   n'importe quelle conversation, même avant que `TELEGRAM_CHAT_ID` soit correct)
 
@@ -191,10 +194,23 @@ chat, du topic et de l'utilisateur. Une fois la variable définie, les autres
 membres reçoivent « ⛔ Non autorisé » et leurs actions sont refusées.
 
 Si le groupe utilise des **Topics**, chaque flux peut aller dans son propre
-sujet grâce à `TELEGRAM_THREAD_NEW_ORDERS`, `TELEGRAM_THREAD_STATUS`,
-`TELEGRAM_THREAD_SUMMARY` et `TELEGRAM_THREAD_ALERTS`. Envoyez `/id` depuis le
-topic concerné pour obtenir son `message_thread_id`. Les réponses aux
-commandes restent dans le topic où la commande a été envoyée.
+sujet. La méthode la plus simple ne demande **aucun redéploiement** : envoyez
+`/topic <flux>` **dans le topic concerné** :
+
+- `/topic neworders` — nouvelles commandes et demandes produits ;
+- `/topic status` — changements de statut ;
+- `/topic summary` — résumé quotidien ;
+- `/topic alerts` — alertes opérationnelles ;
+- `/topic <flux> off` — retire le mapping et revient au réglage par défaut.
+
+`/topics` affiche la configuration actuelle (mapping du bot, variable
+d'environnement ou General). Les mappings sont stockés dans Netlify Blobs
+(store `telegram-topics`).
+
+Les variables `TELEGRAM_THREAD_NEW_ORDERS`, `TELEGRAM_THREAD_STATUS`,
+`TELEGRAM_THREAD_SUMMARY` et `TELEGRAM_THREAD_ALERTS` restent disponibles comme
+solution de secours quand aucun mapping n'a été défini par le bot. Les réponses
+aux commandes restent dans le topic où la commande a été envoyée.
 
 #### Résumé quotidien
 

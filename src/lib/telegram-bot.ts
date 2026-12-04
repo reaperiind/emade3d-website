@@ -6,6 +6,7 @@
  */
 
 import { createHash } from "crypto";
+import { getTopicThreadId } from "@/lib/telegram-topics-store";
 
 export const TELEGRAM_TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "";
 export const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID ?? "";
@@ -44,6 +45,13 @@ const THREAD_BY_KIND: Record<Exclude<TelegramThreadKind, "default">, string> = {
   summary: process.env.TELEGRAM_THREAD_SUMMARY ?? "",
   alert: process.env.TELEGRAM_THREAD_ALERTS ?? "",
 };
+
+/** Environment value configured for a category topic (empty if unset). */
+export function envThreadId(
+  kind: Exclude<TelegramThreadKind, "default">
+): string {
+  return THREAD_BY_KIND[kind] ?? "";
+}
 
 
 const APP_URL = (process.env.APP_URL ?? "https://emade3d.netlify.app").replace(
@@ -215,6 +223,27 @@ export interface SendTextOptions {
   kind?: TelegramThreadKind;
 }
 
+/**
+ * Async topic resolution used when sending.
+ *
+ * Precedence: explicit thread (reply in the same topic) → runtime mapping set
+ * with `/topic` → category environment variable → TELEGRAM_THREAD_ID.
+ */
+export async function resolveThreadField(
+  kind: TelegramThreadKind = "default",
+  explicitThreadId?: number
+): Promise<Record<string, number>> {
+  if (explicitThreadId != null) {
+    return threadFieldFor("default", explicitThreadId);
+  }
+  if (kind === "default") return threadFieldFor("default");
+
+  const stored = await getTopicThreadId(kind);
+  if (stored) return { message_thread_id: stored };
+
+  return threadFieldFor(kind);
+}
+
 /** Sends a text message, optionally with an inline keyboard. */
 export async function sendText(
   chatId: number | string,
@@ -222,11 +251,15 @@ export async function sendText(
   keyboard?: InlineKeyboardMarkup,
   options: SendTextOptions = {}
 ): Promise<void> {
+  const thread = await resolveThreadField(
+    options.kind ?? "default",
+    options.threadId
+  );
   await telegramApi("sendMessage", {
     chat_id: chatId,
     text,
     disable_web_page_preview: true,
-    ...threadFieldFor(options.kind ?? "default", options.threadId),
+    ...thread,
     ...(keyboard ? { reply_markup: keyboard } : {}),
   });
 }
@@ -271,6 +304,8 @@ const BOT_COMMANDS = [
   { command: "late", description: "Commandes sans mise à jour" },
   { command: "note", description: "Ajouter une note: /note CODE texte" },
   { command: "stats", description: "Statistiques rapides" },
+  { command: "topics", description: "État des sujets Telegram" },
+  { command: "topic", description: "Lier ce sujet à un flux" },
   { command: "id", description: "Afficher les IDs chat/topic/utilisateur" },
 ];
 

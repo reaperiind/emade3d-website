@@ -7,6 +7,7 @@ import {
   WEBHOOK_SECRET,
   answerCallback,
   editText,
+  envThreadId,
   isTelegramAdmin,
   sendText,
   type InlineKeyboardMarkup,
@@ -20,6 +21,13 @@ import {
   sendOrderFilesTelegram,
   statusLabel,
 } from "@/lib/telegram-notify";
+import {
+  clearTopic,
+  getAllTopics,
+  setTopic,
+  TOPIC_KINDS,
+  type TopicKind,
+} from "@/lib/telegram-topics-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,6 +44,8 @@ const HELP = `🤖 Emade3D Bot
 /late [heures] — Commandes sans mise à jour (48h par défaut)
 /note EMD-XXXXXX texte — Ajouter une note visible par le client
 /stats — Statistiques rapides
+/topics — État du routage des sujets (Topics)
+/topic <flux> — Lier ce topic (neworders, status, summary, alerts)
 /id — Afficher les IDs du chat, du topic et de l'utilisateur
 
 Vous pouvez aussi envoyer directement un code EMD-XXXXXX.
@@ -43,6 +53,32 @@ Les boutons sous les notifications changent le statut, envoient les fichiers
 du client ou ouvrent une conversation WhatsApp.
 
 Accès réservé aux administrateurs configurés dans TELEGRAM_ADMIN_IDS.`;
+
+/** Accepted `/topic` aliases, mapped to the notification categories. */
+const TOPIC_ALIASES: Record<string, TopicKind> = {
+  new: "newOrder",
+  neworder: "newOrder",
+  neworders: "newOrder",
+  orders: "newOrder",
+  commandes: "newOrder",
+  status: "status",
+  statut: "status",
+  statuts: "status",
+  summary: "summary",
+  resume: "summary",
+  daily: "summary",
+  recap: "summary",
+  alert: "alert",
+  alerts: "alert",
+  alertes: "alert",
+};
+
+const TOPIC_LABELS: Record<TopicKind, string> = {
+  newOrder: "Nouvelles commandes",
+  status: "Changements de statut",
+  summary: "Résumé quotidien",
+  alert: "Alertes",
+};
 
 /** Only the configured chat/group may drive the bot. */
 function isAllowedChat(chatId: number | undefined): boolean {
@@ -243,7 +279,10 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
 
       const late = (await getAllOrders())
         .filter(
-          (order) => order.status !== "DELIVERED" && order.status !== "CLOSED"
+          (order) =>
+            order.status !== "DELIVERED" &&
+            order.status !== "CLOSED" &&
+            order.status !== "QUOTE_DECLINED"
         )
         .map((order) => {
           const at = order.history[order.history.length - 1]?.at ?? order.createdAt;
@@ -322,6 +361,89 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
         .map(([status, count]) => `• ${statusLabel(status)} : ${count}`);
       await reply(
         `📊 ${orders.length} commande(s)\n\n${lines.join("\n") || "Aucune donnée."}`
+      );
+      return;
+    }
+
+    case "/topics": {
+      const stored = await getAllTopics();
+      const lines = TOPIC_KINDS.map((kind) => {
+        const record = stored[kind];
+        const env = envThreadId(kind);
+        const value = record
+          ? `#${record.threadId} (configuré par le bot)`
+          : env
+            ? `#${env} (variable d'environnement)`
+            : "défaut / General";
+        return `• ${TOPIC_LABELS[kind]} : ${value}`;
+      });
+
+      await reply(
+        [
+          "🧵 Configuration des topics",
+          "",
+          ...lines,
+          "",
+          threadId != null
+            ? `Ce topic : #${threadId}`
+            : "Ce topic : General (aucun thread)",
+          "",
+          "Lier : envoyez /topic neworders | status | summary | alerts DANS le topic voulu.",
+          "Retirer : /topic <flux> off",
+        ].join("\n")
+      );
+      return;
+    }
+
+    case "/topic": {
+      const kind = TOPIC_ALIASES[(args[0] ?? "").toLowerCase()];
+
+      if (!kind) {
+        await reply(
+          [
+            "Usage : /topic <flux> [off]",
+            "",
+            "• neworders — nouvelles commandes",
+            "• status — changements de statut",
+            "• summary — résumé quotidien",
+            "• alerts — alertes",
+            "",
+            "Envoyez la commande DANS le topic à lier.",
+            "/topic <flux> off — revenir au topic par défaut.",
+          ].join("\n")
+        );
+        return;
+      }
+
+      if ((args[1] ?? "").toLowerCase() === "off") {
+        await clearTopic(kind);
+        await reply(
+          `♻️ ${TOPIC_LABELS[kind]} : configuration retirée. Retour à la variable d'environnement ou au topic par défaut.`
+        );
+        return;
+      }
+
+      if (threadId == null) {
+        await reply(
+          "⚠️ Envoyez /topic à l'intérieur du topic concerné (pas dans General)."
+        );
+        return;
+      }
+
+      await setTopic(kind, {
+        threadId,
+        chatId,
+        setAt: new Date().toISOString(),
+        setBy: message.from?.id,
+      });
+
+      await reply(
+        [
+          `✅ ${TOPIC_LABELS[kind]} → ce topic (#${threadId})`,
+          "",
+          "Les prochaines notifications seront envoyées ici.",
+          "Aucun redéploiement nécessaire.",
+        ].join("\n")
       );
       return;
     }

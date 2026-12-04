@@ -18,7 +18,7 @@ import {
   TELEGRAM_TOKEN,
   telegramApi,
   telegramApiForm,
-  threadFieldFor,
+  resolveThreadField,
   type InlineKeyboardMarkup,
   type TelegramThreadKind,
 } from "@/lib/telegram-bot";
@@ -39,6 +39,7 @@ const STATUS_LABELS: Record<string, string> = {
   SUBMITTED: "Reçue",
   UNDER_REVIEW: "En étude",
   QUOTE_SENT: "Devis envoyé",
+  QUOTE_DECLINED: "Devis refusé",
   CONFIRMED: "Confirmée",
   IN_PRODUCTION: "En fabrication",
   IN_DESIGN: "En conception",
@@ -53,6 +54,7 @@ const STATUS_ICONS: Record<string, string> = {
   SUBMITTED: "📥",
   UNDER_REVIEW: "🔍",
   QUOTE_SENT: "💰",
+  QUOTE_DECLINED: "❌",
   CONFIRMED: "✅",
   IN_PRODUCTION: "🖨️",
   IN_DESIGN: "🎨",
@@ -243,11 +245,12 @@ async function sendTelegramMessage(
   }
 
   try {
+    const thread = await resolveThreadField(kind);
     await telegramApi("sendMessage", {
       chat_id: TELEGRAM_CHAT_ID,
       text: clip(text, 4000),
       disable_web_page_preview: true,
-      ...threadFieldFor(kind),
+      ...thread,
       ...(keyboard ? { reply_markup: keyboard } : {}),
     });
     console.log("[telegram] notification sent");
@@ -333,9 +336,8 @@ export async function sendOrderFilesTelegram(
         "caption",
         clip(`📎 ${order.code} — ${file.name}`, 900)
       );
-      for (const [key, value] of Object.entries(
-        threadFieldFor("default", threadId)
-      )) {
+      const thread = await resolveThreadField("default", threadId);
+      for (const [key, value] of Object.entries(thread)) {
         form.append(key, String(value));
       }
       await telegramApiForm("sendDocument", form);
@@ -375,7 +377,10 @@ export function formatDailySummary(orders: Order[], now = new Date()): string {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   const active = orders.filter(
-    (order) => order.status !== "DELIVERED" && order.status !== "CLOSED"
+    (order) =>
+      order.status !== "DELIVERED" &&
+      order.status !== "CLOSED" &&
+      order.status !== "QUOTE_DECLINED"
   );
   const inProgress = active.filter((order) =>
     ["IN_PRODUCTION", "IN_DESIGN", "DESIGN_APPROVAL", "QUALITY_CHECK"].includes(

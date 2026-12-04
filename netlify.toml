@@ -29,6 +29,9 @@
 #   TELEGRAM_THREAD_STATUS=      optional topic for status changes
 #   TELEGRAM_THREAD_SUMMARY=     optional topic for the daily summary
 #   TELEGRAM_THREAD_ALERTS=      optional topic for operational alerts
+# Topics can also be linked from Telegram at runtime (no redeploy): send
+#   /topic neworders | status | summary | alerts
+# inside the target topic. Use /topics to inspect the current routing.
 # Then use Admin → Dashboard → "Configurer le bot" once after deploy.
 #
 # Daily summary: the scheduled function in netlify/functions/daily-summary.mts

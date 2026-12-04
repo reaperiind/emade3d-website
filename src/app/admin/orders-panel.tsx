@@ -26,6 +26,7 @@ export const STATUS_LABELS: Record<string, string> = {
   SUBMITTED: "Commande reçue",
   UNDER_REVIEW: "En étude",
   QUOTE_SENT: "Devis envoyé",
+  QUOTE_DECLINED: "Devis refusé",
   CONFIRMED: "Confirmée",
   IN_PRODUCTION: "En fabrication",
   IN_DESIGN: "En conception",
@@ -45,6 +46,7 @@ const STATUS_STYLES: Record<string, string> = {
   SUBMITTED: "border-dzb-amber/40 bg-orange-50 text-dzb-amberink",
   UNDER_REVIEW: "border-sky-300 bg-sky-50 text-sky-700",
   QUOTE_SENT: "border-amber-300 bg-amber-50 text-amber-700",
+  QUOTE_DECLINED: "border-rose-300 bg-rose-50 text-rose-700",
   CONFIRMED: "border-emerald-300 bg-emerald-50 text-emerald-700",
   IN_PRODUCTION: "border-violet-300 bg-violet-50 text-violet-700",
   IN_DESIGN: "border-violet-300 bg-violet-50 text-violet-700",
@@ -67,6 +69,7 @@ const WA_LABELS: Record<string, Record<string, string>> = {
     SUBMITTED: "reçue",
     UNDER_REVIEW: "en étude",
     QUOTE_SENT: "devis envoyé",
+    QUOTE_DECLINED: "devis refusé",
     CONFIRMED: "confirmée",
     IN_PRODUCTION: "en fabrication",
     IN_DESIGN: "en conception",
@@ -80,6 +83,7 @@ const WA_LABELS: Record<string, Record<string, string>> = {
     SUBMITTED: "received",
     UNDER_REVIEW: "under review",
     QUOTE_SENT: "quote sent",
+    QUOTE_DECLINED: "quote declined",
     CONFIRMED: "confirmed",
     IN_PRODUCTION: "in production",
     IN_DESIGN: "in design",
@@ -93,6 +97,7 @@ const WA_LABELS: Record<string, Record<string, string>> = {
     SUBMITTED: "تم استلامها",
     UNDER_REVIEW: "قيد الدراسة",
     QUOTE_SENT: "تم إرسال العرض",
+    QUOTE_DECLINED: "تم رفض العرض",
     CONFIRMED: "مؤكدة",
     IN_PRODUCTION: "قيد التصنيع",
     IN_DESIGN: "قيد التصميم",
@@ -148,7 +153,7 @@ function fromLocalInput(value: string): string {
   return new Date(value).toISOString();
 }
 
-type OrderGroupId = "all" | "pending" | "progress" | "done";
+type OrderGroupId = "all" | "pending" | "declined" | "progress" | "done";
 
 const ORDER_GROUPS: { id: OrderGroupId; label: string; statuses: string[] }[] = [
   { id: "all", label: "Toutes", statuses: [] },
@@ -157,6 +162,7 @@ const ORDER_GROUPS: { id: OrderGroupId; label: string; statuses: string[] }[] = 
     label: "En attente",
     statuses: ["SUBMITTED", "UNDER_REVIEW", "QUOTE_SENT"],
   },
+  { id: "declined", label: "Devis refusé", statuses: ["QUOTE_DECLINED"] },
   {
     id: "progress",
     label: "En cours",
@@ -225,13 +231,14 @@ export function OrdersPanel({
     const c: Record<OrderGroupId, number> = {
       all: orders.length,
       pending: 0,
+      declined: 0,
       progress: 0,
       done: 0,
     };
     for (const o of orders) {
-      if (ORDER_GROUPS[1].statuses.includes(o.status)) c.pending += 1;
-      else if (ORDER_GROUPS[2].statuses.includes(o.status)) c.progress += 1;
-      else if (ORDER_GROUPS[3].statuses.includes(o.status)) c.done += 1;
+      for (const g of ORDER_GROUPS) {
+        if (g.id !== "all" && g.statuses.includes(o.status)) c[g.id] += 1;
+      }
     }
     return c;
   }, [orders]);
