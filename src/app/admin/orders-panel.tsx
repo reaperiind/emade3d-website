@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Order, OrderStatus } from "@/lib/orders-store";
 import { statusesFor, type ProgressNote } from "@/lib/order-flows";
 import { cn } from "@/lib/cn";
-import { localizePath } from "@/i18n/config";
+import { waLink, waPhone, waStatusMessage, waWelcomeMessage, type WaLocale } from "@/lib/whatsapp";
 import {
   TrashIcon,
   WhatsAppIcon,
@@ -64,59 +64,16 @@ const STATUS_STYLES: Record<string, string> = {
 
 const IMAGE_EXT_RE = /\.(png|jpg|jpeg|webp|gif)$/i;
 
-const WA_LABELS: Record<string, Record<string, string>> = {
-  fr: {
-    SUBMITTED: "reçue",
-    UNDER_REVIEW: "en étude",
-    QUOTE_SENT: "devis envoyé",
-    QUOTE_DECLINED: "devis refusé",
-    CONFIRMED: "confirmée",
-    IN_PRODUCTION: "en fabrication",
-    IN_DESIGN: "en conception",
-    DESIGN_APPROVAL: "en validation du design",
-    QUALITY_CHECK: "en contrôle qualité",
-    READY: "prête",
-    DELIVERED: "livrée",
-    CLOSED: "clôturée",
-  },
-  en: {
-    SUBMITTED: "received",
-    UNDER_REVIEW: "under review",
-    QUOTE_SENT: "quote sent",
-    QUOTE_DECLINED: "quote declined",
-    CONFIRMED: "confirmed",
-    IN_PRODUCTION: "in production",
-    IN_DESIGN: "in design",
-    DESIGN_APPROVAL: "design approval",
-    QUALITY_CHECK: "quality check",
-    READY: "ready",
-    DELIVERED: "delivered",
-    CLOSED: "closed",
-  },
-  ar: {
-    SUBMITTED: "تم استلامها",
-    UNDER_REVIEW: "قيد الدراسة",
-    QUOTE_SENT: "تم إرسال العرض",
-    QUOTE_DECLINED: "تم رفض العرض",
-    CONFIRMED: "مؤكدة",
-    IN_PRODUCTION: "قيد التصنيع",
-    IN_DESIGN: "قيد التصميم",
-    DESIGN_APPROVAL: "قيد اعتماد التصميم",
-    QUALITY_CHECK: "قيد مراقبة الجودة",
-    READY: "جاهزة",
-    DELIVERED: "تم التسليم",
-    CLOSED: "مغلقة",
-  },
-};
-
-const WA_TEMPLATES: Record<string, (o: Order) => string> = {
-  fr: (o) =>
-    `Bonjour ${o.firstName} ${o.lastName},\nvotre commande ${o.code} est passée au statut « ${WA_LABELS.fr[o.status] ?? o.status} ».\nVous pouvez la suivre ici : `,
-  en: (o) =>
-    `Hello ${o.firstName} ${o.lastName},\nyour order ${o.code} is now ${WA_LABELS.en[o.status] ?? o.status}.\nTrack it here: `,
-  ar: (o) =>
-    `مرحباً ${o.firstName} ${o.lastName}،\nأصبحت حالة طلبكم ${o.code} « ${WA_LABELS.ar[o.status] ?? o.status} ».\nيمكنكم متابعته هنا: `,
-};
+/** Admin WhatsApp link using the shared per-status wording. */
+function orderWaLink(order: Order, locale: WaLocale): string {
+  const base =
+    typeof window !== "undefined" ? window.location.origin : undefined;
+  const text =
+    order.status === "SUBMITTED"
+      ? waWelcomeMessage(order, locale, base)
+      : waStatusMessage(order, locale, base);
+  return waLink(order.phone, text);
+}
 
 function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
@@ -124,22 +81,7 @@ function formatBytes(bytes: number): string {
   return `${bytes} o`;
 }
 
-function waPhone(order: Order): string {
-  const digits = (order.phone ?? "").replace(/\D/g, "");
-  if (digits.startsWith("213")) return digits;
-  if (digits.startsWith("0")) return `213${digits.slice(1)}`;
-  return digits;
-}
 
-function waLink(order: Order, locale: "ar" | "fr"): string {
-  const number = waPhone(order);
-  if (!number) return "";
-  const base =
-    typeof window !== "undefined" ? window.location.origin : "https://emade3d.dz";
-  const path = `${localizePath("/suivre-ma-commande", locale === "ar" ? "ar" : "fr")}?code=${encodeURIComponent(order.code)}`;
-  const text = `${WA_TEMPLATES[locale](order)}${base}${path}`;
-  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
-}
 
 function toLocalInput(iso: string): string {
   const d = new Date(iso);
@@ -677,7 +619,7 @@ function OrderDetailsDrawer({
   const [savedFlash, setSavedFlash] = useState(false);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [viewer, setViewer] = useState<string | null>(null);
-  const waPhoneNumber = waPhone(order);
+  const waPhoneNumber = waPhone(order.phone);
 
   const imageFiles = (order.files ?? []).filter((f) => IMAGE_EXT_RE.test(f.name));
 
@@ -908,7 +850,7 @@ function OrderDetailsDrawer({
               {waPhoneNumber && (
                 <div className="flex items-center gap-0.5 rounded-lg border-2 border-green-200 p-0.5">
                   <a
-                    href={waLink(order, "ar")}
+                    href={orderWaLink(order, "ar")}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-bold text-green-700 transition hover:bg-green-50"
@@ -918,7 +860,7 @@ function OrderDetailsDrawer({
                     عربي
                   </a>
                   <a
-                    href={waLink(order, "fr")}
+                    href={orderWaLink(order, "fr")}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-bold text-green-700 transition hover:bg-green-50"
@@ -926,6 +868,16 @@ function OrderDetailsDrawer({
                   >
                     <WhatsAppIcon className="h-4 w-4 text-green-600" />
                     FR
+                  </a>
+                  <a
+                    href={orderWaLink(order, "en")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-bold text-green-700 transition hover:bg-green-50"
+                    title="Send in English"
+                  >
+                    <WhatsAppIcon className="h-4 w-4 text-green-600" />
+                    EN
                   </a>
                 </div>
               )}

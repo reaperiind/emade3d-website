@@ -12,6 +12,7 @@ import type { Product } from "@/data/products";
 import type { DeliveryInfo, OrderStatus } from "@/lib/order-flows";
 import { statusesFor } from "@/lib/order-flows";
 import { getOrderFile } from "@/lib/order-files-store";
+import { waLink, waStatusMessage, waWelcomeMessage } from "@/lib/whatsapp";
 import { productLabel } from "@/lib/product-email";
 import {
   TELEGRAM_CHAT_ID,
@@ -101,24 +102,19 @@ function trackingUrl(order: Order): string {
 }
 
 /**
- * Builds a wa.me link for the customer's phone number.
- *
- * Algerian numbers are the common case: a leading 0 is replaced by the 213
- * country code. Other formats are passed through as-is (digits only).
+ * Builds a wa.me link using the same per-status, localized wording as the
+ * admin panel. New orders get the welcome/tracking message instead of a
+ * generic status update. Empty when the phone number is invalid.
  */
 export function whatsappUrl(order: Order): string | null {
-  const digits = (order.phone ?? "").replace(/\D/g, "");
-  if (digits.length < 6) return null;
-
-  let international = digits;
-  if (digits.startsWith("00")) international = digits.slice(2);
-  else if (digits.startsWith("0")) international = `213${digits.slice(1)}`;
-  else if (digits.length === 9 && !digits.startsWith("213")) {
-    international = `213${digits}`;
-  }
-
-  const text = `Bonjour ${order.firstName}, concernant votre commande ${order.code} chez Emade3D…`;
-  return `https://wa.me/${international}?text=${encodeURIComponent(text)}`;
+  const locale =
+    order.locale === "ar" || order.locale === "en" ? order.locale : "fr";
+  const text =
+    order.status === "SUBMITTED"
+      ? waWelcomeMessage(order, locale, APP_URL)
+      : waStatusMessage(order, locale, APP_URL);
+  const link = waLink(order.phone, text);
+  return link || null;
 }
 
 /** Inline buttons: next statuses, order files, WhatsApp and details. */
