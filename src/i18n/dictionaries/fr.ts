@@ -267,7 +267,6 @@ const fr = {
       SUBMITTED: "Commande reçue",
       UNDER_REVIEW: "En cours d'étude",
       QUOTE_SENT: "Devis envoyé",
-      QUOTE_DECLINED: "Devis refusé",
       CONFIRMED: "Confirmée",
       IN_PRODUCTION: "En fabrication",
       IN_DESIGN: "En conception",

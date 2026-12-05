@@ -13,7 +13,7 @@ import { getAllOrders, type Order } from "@/lib/orders-store";
 import { notifyTelegramAlert, statusLabel } from "@/lib/telegram-notify";
 
 const TIMEZONE = "Africa/Algiers";
-const CLOSED_STATUSES = new Set(["DELIVERED", "CLOSED", "QUOTE_DECLINED"]);
+const CLOSED_STATUSES = new Set(["DELIVERED", "CLOSED",]);
 const DEFAULT_LATE_HOURS = 48;
 
 /** Calendar day (YYYY-MM-DD) in the business timezone. */

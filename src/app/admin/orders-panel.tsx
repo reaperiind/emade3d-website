@@ -26,7 +26,6 @@ export const STATUS_LABELS: Record<string, string> = {
   SUBMITTED: "Commande reçue",
   UNDER_REVIEW: "En étude",
   QUOTE_SENT: "Devis envoyé",
-  QUOTE_DECLINED: "Devis refusé",
   CONFIRMED: "Confirmée",
   IN_PRODUCTION: "En fabrication",
   IN_DESIGN: "En conception",
@@ -46,7 +45,6 @@ const STATUS_STYLES: Record<string, string> = {
   SUBMITTED: "border-dzb-amber/40 bg-orange-50 text-dzb-amberink",
   UNDER_REVIEW: "border-sky-300 bg-sky-50 text-sky-700",
   QUOTE_SENT: "border-amber-300 bg-amber-50 text-amber-700",
-  QUOTE_DECLINED: "border-rose-300 bg-rose-50 text-rose-700",
   CONFIRMED: "border-emerald-300 bg-emerald-50 text-emerald-700",
   IN_PRODUCTION: "border-violet-300 bg-violet-50 text-violet-700",
   IN_DESIGN: "border-violet-300 bg-violet-50 text-violet-700",
@@ -104,7 +102,6 @@ const ORDER_GROUPS: { id: OrderGroupId; label: string; statuses: string[] }[] = 
     label: "En attente",
     statuses: ["SUBMITTED", "UNDER_REVIEW", "QUOTE_SENT"],
   },
-  { id: "declined", label: "Devis refusé", statuses: ["QUOTE_DECLINED"] },
   {
     id: "progress",
     label: "En cours",

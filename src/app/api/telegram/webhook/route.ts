@@ -281,8 +281,7 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
         .filter(
           (order) =>
             order.status !== "DELIVERED" &&
-            order.status !== "CLOSED" &&
-            order.status !== "QUOTE_DECLINED"
+            order.status !== "CLOSED"
         )
         .map((order) => {
           const at = order.history[order.history.length - 1]?.at ?? order.createdAt;

@@ -261,7 +261,6 @@ const ar: Dictionary = {
       SUBMITTED: "طلب مستلم",
       UNDER_REVIEW: "قيد الدراسة",
       QUOTE_SENT: "أُرسل عرض السعر",
-      QUOTE_DECLINED: "تم رفض عرض السعر",
       CONFIRMED: "مؤكد",
       IN_PRODUCTION: "قيد التصنيع",
       IN_DESIGN: "قيد التصميم",

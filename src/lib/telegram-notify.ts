@@ -40,7 +40,6 @@ const STATUS_LABELS: Record<string, string> = {
   SUBMITTED: "Reçue",
   UNDER_REVIEW: "En étude",
   QUOTE_SENT: "Devis envoyé",
-  QUOTE_DECLINED: "Devis refusé",
   CONFIRMED: "Confirmée",
   IN_PRODUCTION: "En fabrication",
   IN_DESIGN: "En conception",
@@ -55,7 +54,6 @@ const STATUS_ICONS: Record<string, string> = {
   SUBMITTED: "📥",
   UNDER_REVIEW: "🔍",
   QUOTE_SENT: "💰",
-  QUOTE_DECLINED: "❌",
   CONFIRMED: "✅",
   IN_PRODUCTION: "🖨️",
   IN_DESIGN: "🎨",
@@ -388,8 +386,7 @@ export function formatDailySummary(orders: Order[], now = new Date()): string {
   const active = orders.filter(
     (order) =>
       order.status !== "DELIVERED" &&
-      order.status !== "CLOSED" &&
-      order.status !== "QUOTE_DECLINED"
+      order.status !== "CLOSED"
   );
   const inProgress = active.filter((order) =>
     ["IN_PRODUCTION", "IN_DESIGN", "DESIGN_APPROVAL", "QUALITY_CHECK"].includes(

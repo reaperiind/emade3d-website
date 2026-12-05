@@ -73,6 +73,8 @@ const LEGACY_MAP: Record<string, OrderStatus> = {
   shipped: "READY",
   done: "DELIVERED",
   cancelled: "CLOSED",
+  // Removed status: keep old orders readable without exposing it in workflows.
+  QUOTE_DECLINED: "CLOSED",
 };
 
 /**

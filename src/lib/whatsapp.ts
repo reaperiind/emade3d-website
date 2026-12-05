@@ -144,11 +144,6 @@ const STATUS_TEXTS: Record<string, Templates> = {
     fr: "nous vous avons envoyé le devis. Vous pouvez le consulter sur la page de suivi.",
     en: "we have sent you the quote. You can view it on the tracking page.",
   },
-  QUOTE_DECLINED: {
-    ar: "تفهمنا أن العرض لا يناسبكم، وتم إغلاق الطلب. يسعدنا خدمتكم في وقت لاحق.",
-    fr: "nous comprenons que le devis ne vous convienne pas. La commande est clôturée ; nous restons à votre disposition.",
-    en: "we understand the quote does not suit you. The order is closed; we remain at your disposal.",
-  },
   CONFIRMED: {
     ar: "تم تأكيد طلبكم، وسنبدأ العمل عليه.",
     fr: "votre commande est confirmée. Nous allons commencer le travail.",
@@ -198,7 +193,6 @@ const FALLBACK_TEXT: Templates = {
 };
 
 function priceText(order: Order, locale: WaLocale): string {
-  if (order.status === "QUOTE_DECLINED") return "";
   if (typeof order.price !== "number" || !Number.isFinite(order.price)) {
     return "";
   }

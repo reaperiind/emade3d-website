@@ -266,7 +266,6 @@ const en: Dictionary = {
       SUBMITTED: "Order received",
       UNDER_REVIEW: "Under review",
       QUOTE_SENT: "Quote sent",
-      QUOTE_DECLINED: "Quote declined",
       CONFIRMED: "Confirmed",
       IN_PRODUCTION: "In production",
       IN_DESIGN: "In design",
